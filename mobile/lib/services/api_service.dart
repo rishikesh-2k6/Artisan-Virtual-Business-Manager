@@ -215,6 +215,35 @@ class ApiService {
     return _offlineSampleListings;
   }
 
+  /// Newer app build published by deploy.ps1 (app/version.json next to the APK), or null.
+  Future<String?> newerAppInstallUrl() async {
+    const current = int.fromEnvironment('BUILD_NUMBER');
+    if (current == 0 || !appState.usingAwsServer) return null;
+    try {
+      final base = appState.storefrontUrl.replaceAll(RegExp(r'/+$'), '');
+      final res = await http.get(Uri.parse('$base/app/version.json')).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return null;
+      final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      final latest = (data['buildNumber'] as num?)?.toInt() ?? 0;
+      final url = data['installUrl']?.toString() ?? '';
+      return latest > current && url.startsWith('https://') ? url : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Deletes the artisan's account, profile, products and photos. True when done.
+  Future<bool> deleteAccount() async {
+    try {
+      final res = await http
+          .post(Uri.parse('$baseUrl/account/delete'), headers: await _headers(), body: '{}')
+          .timeout(const Duration(seconds: 30));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Sends the listing for sale (on AWS: to the admin check). Null when it failed.
   Future<Map<String, dynamic>?> approveListing(String productId, num finalPrice) async {
     try {

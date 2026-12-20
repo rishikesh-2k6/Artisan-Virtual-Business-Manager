@@ -72,6 +72,35 @@ with mock_aws():
     st, r = call("POST", "/admin/artisans/status", {"artisanPhone": "+919876543210", "enabled": "no"}, claims=admin); assert st == 400
     st, r = call("POST", "/admin/artisans/status", {"artisanPhone": "+919876543210", "enabled": False}, claims=claims); assert st == 403
     print("admin profiles + block OK")
+    # public storefront shows only buyer-facing fields
+    t = ddb.Table("t")
+    t.update_item(Key={"PK": "ARTISAN#+919876543210", "SK": "PRODUCT#p1"},
+                  UpdateExpression="SET verificationStatus = :v, verifiedBy = :a, rawMaterialCost = :c, studioImageKey = :k",
+                  ExpressionAttributeValues={":v": "VERIFIED", ":a": "ops@example.com", ":c": 120, ":k": "studio/p1.jpg"})
+    st, r = call("GET", "/storefront"); item = r["items"][0]
+    blob = json.dumps(r)
+    assert "+919876543210" not in blob and "ops@example.com" not in blob and "rawMaterialCost" not in blob and "PK" not in item, item
+    assert item["titleEn"] == "Pot" and item["studioImageUrl"].startswith("https://"), item
+    print("storefront allow-list OK")
+    # approve: own existing product only, price checked
+    st, r = call("POST", "/listings/nope/approve", {"finalPrice": 100}, claims=claims); assert st == 404, (st, r)
+    st, r = call("POST", "/listings/p1/approve", {"finalPrice": -5}, claims=claims); assert st == 400, (st, r)
+    st, r = call("POST", "/listings/p1/approve", {"finalPrice": "NaN"}, claims=claims); assert st == 400, (st, r)
+    st, r = call("POST", "/listings/p1/approve", {"finalPrice": 1500}, claims=claims); assert st == 200 and r["verificationStatus"] == "PENDING", (st, r)
+    st, r = call("POST", "/presign", {"fileType": "image", "extension": "../x"}, claims=claims); assert st == 400, (st, r)
+    print("approve + presign validation OK")
+    # daily limit on paid calls
+    handler.DAILY_LIMITS["/speak"] = 2
+    codes = [call("POST", "/speak", {"text": "", "language": "or"}, claims=claims)[0] for _ in range(3)]
+    assert codes[-1] == 429 and 429 not in codes[:2], codes
+    print("daily limit OK", codes)
+    # account deletion: login, profile, products, usage gone; orders kept
+    t.put_item(Item={"PK": "ARTISAN#+919876543210", "SK": "ORDER#o1", "status": "RECEIVED"})
+    st, r = call("POST", "/account/delete", {}, claims=claims); assert st == 200 and r["deleted"], (st, r)
+    left = [x["SK"] for x in t.query(KeyConditionExpression=__import__("boto3").dynamodb.conditions.Key("PK").eq("ARTISAN#+919876543210"))["Items"]]
+    assert left == ["ORDER#o1"], left
+    st, r = call("POST", "/auth/login", {"phone": "9876543210", "password": "clay2026pot"}); assert st == 401, (st, r)
+    print("account deletion OK")
     st, r = call("GET", "/health"); assert r["auth"] == "cognito"
     st, r = call("GET", "/storefront"); assert st == 200 and r["count"] == 0
     print("ALL PASSED")

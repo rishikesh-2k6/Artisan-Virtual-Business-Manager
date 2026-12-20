@@ -54,6 +54,9 @@ Resources:
   # ------------------------------------------------------------------ storage
   MediaBucket:
     Type: AWS::S3::Bucket
+    # Artisans' photos: keep them if the stack is ever deleted or replaced by mistake.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       BucketName: !Sub artisan-media-${AWS::AccountId}-${AWS::Region}
       PublicAccessBlockConfiguration:
@@ -80,7 +83,16 @@ Resources:
 
   CatalogTable:
     Type: AWS::DynamoDB::Table
+    # All profiles, products and orders live here: never delete with the stack,
+    # and keep 35 days of point-in-time backups.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      TimeToLiveSpecification:   # daily usage counters (SK=USAGE#date) expire by themselves
+        AttributeName: expiresAt
+        Enabled: true
       TableName: !Sub ${AWS::StackName}-ArtisanCatalog
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
@@ -310,6 +322,9 @@ Resources:
         RefreshLogin:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /auth/refresh}
+        DeleteAccount:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /account/delete, Auth: {Authorizer: ArtisanCognito}}
         GetProfile:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /profile, Auth: {Authorizer: ArtisanCognito}}
@@ -351,7 +366,10 @@ Resources:
   # ------------------------------------------------------------ admin portal
   AdminUserPool:
     Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
+      DeletionProtection: ACTIVE
       UserPoolName: !Sub ${AWS::StackName}-admins
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
@@ -389,7 +407,10 @@ Resources:
   # (POST /auth/signup), so there is no public Cognito sign-up and no SMS/email cost.
   ArtisanUserPool:
     Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain        # every artisan login lives here
+    UpdateReplacePolicy: Retain
     Properties:
+      DeletionProtection: ACTIVE
       UserPoolName: !Sub ${AWS::StackName}-artisans
       AdminCreateUserConfig:
         AllowAdminCreateUserOnly: true

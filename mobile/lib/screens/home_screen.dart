@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -21,12 +22,46 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _serverOnline = false;
   bool _checking = false;
+  String? _updateUrl;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _pingServer();
+    apiService.newerAppInstallUrl().then((url) {
+      if (mounted && url != null) setState(() => _updateUrl = url);
+    });
+  }
+
+  Future<void> _deleteAccount() async {
+    final first = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(appState.t('delete_account')),
+        content: Text(appState.t('delete_account_confirm')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(appState.t('cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(appState.t('delete_account')),
+          ),
+        ],
+      ),
+    );
+    if (first != true || !mounted) return;
+    showMessage(context, appState.t('please_wait'), speak: false);
+    final ok = await apiService.deleteAccount();
+    if (!mounted) return;
+    if (!ok) {
+      showMessage(context, appState.t('delete_failed'), color: Colors.red[700]);
+      return;
+    }
+    await authService.signOut();
+    if (!mounted) return;
+    showMessage(context, appState.t('account_deleted'));
+    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
   }
 
   @override
@@ -106,9 +141,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const LanguageAction(),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
-            onSelected: (_) => _logout(),
+            onSelected: (v) {
+              if (v == 'logout') _logout();
+              if (v == 'privacy') openPrivacyPolicy(context);
+              if (v == 'delete') _deleteAccount();
+            },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'logout', child: ListTile(leading: const Icon(Icons.logout), title: Text(appState.t('logout')))),
+              PopupMenuItem(
+                  value: 'privacy',
+                  child: ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(appState.t('privacy_policy')))),
+              if (appState.hasServerAccount)
+                PopupMenuItem(
+                  value: 'delete',
+                  child: ListTile(
+                    leading: Icon(Icons.delete_forever, color: Colors.red.shade700),
+                    title: Text(appState.t('delete_account'), style: TextStyle(color: Colors.red.shade700)),
+                  ),
+                ),
             ],
           ),
         ],
@@ -118,6 +168,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_updateUrl != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: MaterialBanner(
+                  backgroundColor: const Color(0xFFDBEAFE),
+                  leading: const Icon(Icons.system_update, color: kBlue),
+                  content: Text(appState.t('update_available'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  actions: [
+                    FilledButton(
+                      onPressed: () => launchUrl(Uri.parse(_updateUrl!), mode: LaunchMode.externalApplication),
+                      child: Text(appState.t('update_btn')),
+                    ),
+                  ],
+                ),
+              ),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(

@@ -308,6 +308,14 @@ class _LoginScreenState extends State<LoginScreen> {
           items: kOccupationKeys.map((k) => DropdownMenuItem(value: k, child: Text(appState.t(k)))).toList(),
           onChanged: (v) => setState(() => _occupationKey = v ?? _occupationKey),
         ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => openPrivacyPolicy(context),
+            icon: const Icon(Icons.privacy_tip_outlined),
+            label: Text(appState.t('privacy_policy')),
+          ),
+        ),
         CheckboxListTile(
           value: _consent,
           contentPadding: EdgeInsets.zero,

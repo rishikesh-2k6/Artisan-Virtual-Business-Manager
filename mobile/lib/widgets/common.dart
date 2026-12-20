@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../screens/language_screen.dart';
 import '../services/localization_service.dart';
@@ -107,4 +108,12 @@ class AppScope extends InheritedNotifier<AppState> {
     context.dependOnInheritedWidgetOfExactType<AppScope>();
     return appState;
   }
+}
+
+
+/// Opens the privacy policy published next to the storefront (storefront/privacy.html).
+Future<void> openPrivacyPolicy(BuildContext context) async {
+  final base = appState.storefrontUrl.replaceAll(RegExp(r'/storefront-ui$'), '').replaceAll(RegExp(r'/+$'), '');
+  final ok = await launchUrl(Uri.parse('$base/privacy.html'), mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) showMessage(context, appState.t('auth_offline'), color: Colors.red[700]);
 }

@@ -263,6 +263,52 @@ def set_account_enabled(table: Any, phone: str, enabled: bool, admin: str) -> di
     return get_profile(table, phone)
 
 
+def delete_account(table: Any, phone: str, media: tuple[Any, str]) -> dict[str, Any]:
+    """Artisan deletes their own account (Play Store + DPDP Act requirement).
+
+    Removes the login, the profile, every product and its photos/audio, and usage
+    counters. Orders stay: buyers and India Post still need them.
+    """
+    from boto3.dynamodb.conditions import Key
+
+    pool, _, region = _config() if os.environ.get("ARTISAN_AUTH", "").lower() == "cognito" else ("", "", "")
+    items: list[dict[str, Any]] = []
+    kwargs: dict[str, Any] = {"KeyConditionExpression": Key("PK").eq(f"ARTISAN#{phone}")}
+    while True:
+        resp = table.query(**kwargs)
+        items.extend(resp.get("Items", []))
+        if "LastEvaluatedKey" not in resp:
+            break
+        kwargs["ExclusiveStartKey"] = resp["LastEvaluatedKey"]
+    s3, bucket = media
+    keys = []
+    deleted = 0
+    with table.batch_writer() as batch:
+        for x in items:
+            sk = str(x.get("SK", ""))
+            if sk.startswith("ORDER#"):
+                continue
+            for k in ("rawImageKey", "studioImageKey", "readbackAudioKey", "audioKey"):
+                if x.get(k):
+                    keys.append(str(x[k]))
+            keys.extend(str(k) for k in (x.get("rawImageKeys") or []) if k)
+            batch.delete_item(Key={"PK": x["PK"], "SK": x["SK"]})
+            deleted += 1
+    for key in keys:
+        if bucket and s3 is not None:
+            try:
+                s3.delete_object(Bucket=bucket, Key=key)
+            except Exception:  # a missing photo must not stop the deletion
+                pass
+    if pool:
+        try:
+            _cognito(region).admin_delete_user(UserPoolId=pool, Username=phone)
+        except Exception as exc:
+            if _error_code(exc) != "UserNotFoundException":
+                raise
+    return {"deleted": True, "items": deleted, "files": len(keys)}
+
+
 def artisan_phone_from_claims(event: dict[str, Any]) -> str | None:
     """The phone of the logged-in artisan, from the token API Gateway already verified."""
     claims = ((event.get("requestContext") or {}).get("authorizer") or {}).get("jwt", {}).get("claims") or {}

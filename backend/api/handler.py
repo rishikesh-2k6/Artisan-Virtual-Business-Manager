@@ -120,7 +120,9 @@ def _handle_presign(body: dict[str, Any], s3_client: Any, bucket: str) -> dict[s
         return _response(400, {"error": "MEDIA_BUCKET environment variable is not configured."})
 
     file_type = str(body.get("fileType") or "image").lower()
-    ext = str(body.get("extension") or ("m4a" if file_type == "audio" else "jpg")).lstrip(".")
+    ext = str(body.get("extension") or ("m4a" if file_type == "audio" else "jpg")).lstrip(".").lower()
+    if ext not in ("jpg", "jpeg", "png", "m4a", "wav", "mp3", "aac"):
+        raise ValueError("Unsupported file type.")
     prefix = "audio" if file_type == "audio" else "raw"
     key = f"{prefix}/{uuid.uuid4().hex}.{ext}"
     content_type = "audio/mp4" if file_type == "audio" else "image/jpeg"
@@ -498,10 +500,52 @@ def _handle_storefront(ddb: Any, s3_client: Any, table_name: str, bucket: str) -
     visible = Attr("SK").begins_with("PRODUCT#") & Attr("status").eq("APPROVED")
     if _admin_verification_required():
         visible = visible & Attr("verificationStatus").eq("VERIFIED")
-    items = [_decimal_to_native(x) for x in admin_api._scan_all(table, FilterExpression=visible)]
-    for item in items:
-        item["studioImageUrl"] = _presign_get_url(s3_client, bucket, item.get("studioImageKey"))
+    items = []
+    for raw in admin_api._scan_all(table, FilterExpression=visible):
+        x = _decimal_to_native(raw)
+        # Public page: only buyer-facing fields. Never the artisan's phone (PK), costs,
+        # transcripts, storage keys or the reviewing admin's email.
+        item = {k: x[k] for k in STOREFRONT_FIELDS if k in x}
+        item["studioImageUrl"] = _presign_get_url(s3_client, bucket, x.get("studioImageKey"))
+        items.append(item)
+    items.sort(key=lambda i: str(i.get("createdAt") or ""), reverse=True)
     return _response(200, {"items": items, "count": len(items)})
+
+
+STOREFRONT_FIELDS = (
+    "productId", "titleEn", "titleHi", "titleLocal", "descEn", "descHi", "descLocal", "category", "craftCategory",
+    "material", "dimensions", "tags", "localLanguage", "finalPrice", "suggestedPriceMin", "suggestedPriceOptimal",
+    "suggestedPriceMax", "createdAt",
+)
+
+# Daily per-artisan limits on calls that cost money (Bedrock, Sarvam, Polly, image Lambda).
+# Stops one account (or a stolen login) from running up the AWS / Sarvam bill.
+DAILY_LIMITS = {
+    "/process": int(os.environ.get("LIMIT_PROCESS_PER_DAY", "40")),
+    "/enhance-image": int(os.environ.get("LIMIT_ENHANCE_PER_DAY", "150")),
+    "/transcribe": int(os.environ.get("LIMIT_TRANSCRIBE_PER_DAY", "400")),
+    "/speak": int(os.environ.get("LIMIT_SPEAK_PER_DAY", "600")),
+}
+
+
+def _within_daily_limit(table: Any, phone: str, path: str) -> bool:
+    limit = DAILY_LIMITS.get(path)
+    if not limit:
+        return True
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    field = path.strip("/").replace("-", "_")
+    try:
+        table.update_item(
+            Key={"PK": f"ARTISAN#{phone}", "SK": f"USAGE#{day}"},
+            UpdateExpression="ADD #f :one SET expiresAt = if_not_exists(expiresAt, :exp)",
+            ConditionExpression="attribute_not_exists(#f) OR #f < :limit",
+            ExpressionAttributeNames={"#f": field},
+            ExpressionAttributeValues={":one": 1, ":limit": limit,
+                                       ":exp": int(datetime.now(timezone.utc).timestamp()) + 3 * 86400},
+        )
+        return True
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        return False
 
 
 def _handle_dispatch_order(
@@ -566,6 +610,10 @@ def _handle_list_orders(event: dict[str, Any], ddb: Any, table_name: str) -> dic
     return _response(200, {"items": items, "count": len(items)})
 
 
+def _media_bucket_client() -> tuple[Any, str]:
+    return boto3.client("s3", region_name=os.environ.get("AWS_REGION", DEFAULT_REGION)), os.environ.get("MEDIA_BUCKET", "")
+
+
 def _handle_account(method: str, path: str, event: dict[str, Any], table: Any) -> dict[str, Any]:
     """POST /auth/signup, /auth/login, /auth/refresh (public); GET/POST /profile (logged in)."""
     try:
@@ -576,6 +624,9 @@ def _handle_account(method: str, path: str, event: dict[str, Any], table: Any) -
             return _response(200, artisan_auth.login(body, table))
         if method == "POST" and path == "/auth/refresh":
             return _response(200, artisan_auth.refresh(body))
+        if method == "POST" and path == "/account/delete":
+            phone = _get_artisan_phone(event)
+            return _response(200, artisan_auth.delete_account(table, phone, _media_bucket_client()))
         if path == "/profile":
             phone = _get_artisan_phone(event)
             if method == "GET":
@@ -643,11 +694,6 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                                "speechToText": "sarvam" if sarvam_stt.is_configured() else "device_only",
                                "serverVoices": speech_tts.supported_languages()})
 
-    if method == "POST" and path == "/transcribe":
-        return _handle_transcribe(event)
-    if method == "POST" and path == "/speak":
-        return _handle_speak(event)
-
     ddb = boto3.resource("dynamodb", region_name=region)
     if path.startswith("/auth/"):
         return _handle_account(method, path, event, ddb.Table(table_name))
@@ -658,7 +704,13 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             Key=artisan_auth.profile_key(token_phone), ProjectionExpression="accountStatus").get("Item") or {}
         if profile.get("accountStatus") == "BLOCKED":
             return _response(401, {"error": "This account is blocked.", "code": "account_blocked"})
-    if path == "/profile":
+        if method == "POST" and not _within_daily_limit(ddb.Table(table_name), token_phone, path):
+            return _response(429, {"error": "Daily limit reached. Please try again tomorrow.", "code": "daily_limit"})
+    if method == "POST" and path == "/transcribe":
+        return _handle_transcribe(event)
+    if method == "POST" and path == "/speak":
+        return _handle_speak(event)
+    if path == "/profile" or path == "/account/delete":
         return _handle_account(method, path, event, ddb.Table(table_name))
 
     s3_client = boto3.client("s3", region_name=region)

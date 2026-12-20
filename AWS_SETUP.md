@@ -261,6 +261,16 @@ Then delete the `artisan-deployer` IAM user and its access key. If you ran Step 
 | Images in the app stop loading after hours | Presigned S3 links last 1 h. Tap the refresh button or reopen the screen. |
 | `deploy.ps1` cannot run: *running scripts is disabled* | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or `powershell -ExecutionPolicy Bypass -File …\deploy.ps1`. |
 
+## Before giving the app to real artisans (launch checklist)
+
+1. **Release signing key (once):** run `infra\create_keystore.ps1` and type your own password. Back up `mobile\android\sahaj-release.jks` and `mobile\android\key.properties`. If they are lost, installed apps can never be updated. Phones that have a debug-signed test APK must uninstall SAHAJ once before installing the first release-signed one.
+2. **Cost alarm:** deploy with `-BudgetEmail <your email>` and confirm the email AWS sends. Without it, nothing warns you if a bug or abuse runs up the bill.
+3. **Privacy policy:** fill in the grievance-officer contact in `storefront\privacy.html` and have it reviewed (DPDP Act 2023). It is published at `<storefront>/privacy.html`; Play Store needs that URL.
+4. **Admin accounts:** turn on MFA for admins (Cognito console → `artisan-vbm-admins` → Sign-in → MFA), and invite only the people who verify listings.
+5. **Phone OTP:** still test mode (see Security notes). Anyone can register any mobile number until real SMS OTP is on.
+
+Built-in protections: per-artisan daily limits on paid AI calls (`LIMIT_*_PER_DAY` in `handler.py`), the public storefront shows only buyer-facing fields, the table and media bucket are kept if the stack is deleted (`DeletionPolicy: Retain`), DynamoDB has 35-day point-in-time recovery, user pools have deletion protection, artisans can delete their account in the app, AWS builds are HTTPS-only, and installed apps show an **Update** banner when `deploy.ps1` publishes a newer build.
+
 ## Security notes (production next steps)
 
 - **Artisan login (Amazon Cognito).** Artisans sign up and log in with mobile number + password (`POST /auth/signup`, `/auth/login`, `/auth/refresh`). The `artisans` user pool has no public sign-up: accounts are created only by the API Lambda. Every app route except `/health`, `/storefront` and `/auth/*` sits behind the `ArtisanCognito` JWT authorizer, and the Lambda takes the phone from the verified token. The `x-artisan-phone` header is ignored on AWS; only the laptop server (`local_server.py`) still uses it.

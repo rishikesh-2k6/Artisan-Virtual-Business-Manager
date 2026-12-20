@@ -168,12 +168,17 @@ foreach ($o in $orders) {
 
 # ---------------------------------------------------------------- 3. APK pointing at AWS
 $apk = Join-Path $Root "mobile\build\app\outputs\flutter-apk\app-release.apk"
+# Grows with every build, so installed apps can tell an update is available (app/version.json).
+$BuildNumber = [int](((Get-Date).ToUniversalTime() - [datetime]"2025-01-01").TotalMinutes)
 if (-not $SkipApk) {
+    if (-not (Test-Path (Join-Path $Root "mobile\android\key.properties"))) {
+        Write-Warning "No release signing key: this APK is signed with the DEBUG key. Run infra\create_keystore.ps1 once before giving the app to real artisans (see AWS_SETUP.md)."
+    }
     Write-Host "`n[3/5] Building release APK with API_BASE_URL=$ApiUrl ..." -ForegroundColor Cyan
     if (-not (Test-Path $FlutterExe)) { throw "Flutter not found at $FlutterExe (use -FlutterExe or -SkipApk)." }
     Push-Location (Join-Path $Root "mobile")
     try {
-        Invoke-Checked { & $FlutterExe build apk --release --target-platform android-arm,android-arm64 "--dart-define=API_BASE_URL=$ApiUrl" "--dart-define=STOREFRONT_URL=$($out['StorefrontUrl'])" } "flutter build apk"
+        Invoke-Checked { & $FlutterExe build apk --release --target-platform android-arm,android-arm64 "--build-number=$BuildNumber" "--dart-define=BUILD_NUMBER=$BuildNumber" "--dart-define=API_BASE_URL=$ApiUrl" "--dart-define=STOREFRONT_URL=$($out['StorefrontUrl'])" } "flutter build apk"
     }
     finally { Pop-Location }
 }
@@ -190,10 +195,18 @@ Invoke-Checked {
 
 Invoke-Checked { aws s3 cp (Join-Path $Root "storefront\index.html") "s3://$WebBucket/index.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control "max-age=60" | Out-Null } "upload index.html"
 Invoke-Checked { aws s3 cp $configFile "s3://$WebBucket/config.js" --region $Region --content-type "application/javascript" --cache-control "max-age=60" | Out-Null } "upload config.js"
+Invoke-Checked { aws s3 cp (Join-Path $Root "storefront\privacy.html") "s3://$WebBucket/privacy.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control "max-age=300" | Out-Null } "upload privacy.html"
 Invoke-Checked { aws s3 cp $installFile "s3://$WebBucket/install.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control "max-age=60" | Out-Null } "upload install.html"
 if (Test-Path $apk) {
     Invoke-Checked { aws s3 cp $apk "s3://$WebBucket/app/SAHAJ.apk" --region $Region --content-type "application/vnd.android.package-archive" --cache-control "max-age=300" | Out-Null } "upload APK"
     Write-Host "[OK] APK uploaded ($([math]::Round((Get-Item $apk).Length / 1MB)) MB)"
+    if (-not $SkipApk) {
+        # Tells installed apps that a newer build exists (they show an "Update" banner).
+        $versionFile = Join-Path $Work "version.json"
+        Write-Utf8NoBom $versionFile ("{`"buildNumber`": $BuildNumber, `"installUrl`": `"$($out['InstallPageUrl'])`"}")
+        Invoke-Checked { aws s3 cp $versionFile "s3://$WebBucket/app/version.json" --region $Region --content-type "application/json" --cache-control "max-age=60" | Out-Null } "upload version.json"
+        Write-Host "[OK] app/version.json -> build $BuildNumber"
+    }
 } else {
     Write-Warning "No APK at $apk - build it, then re-run with -SkipBuild."
 }

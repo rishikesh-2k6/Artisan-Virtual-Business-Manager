@@ -173,5 +173,13 @@
   "waiting_btn": "Sent – waiting for check",
   "send_again_btn": "Send again for check",
   "sent_for_check_msg": "Sent. SAHAJ will check it, then it goes on sale.",
-  "approve_failed": "Could not send. Check internet and try again."
+  "approve_failed": "Could not send. Check internet and try again.",
+  "delete_account": "Delete my account",
+  "delete_account_confirm": "This deletes your login, profile, products and photos for ever. Orders already placed stay with the buyer. Delete?",
+  "delete_failed": "Could not delete. Check internet and try again.",
+  "account_deleted": "Your account is deleted",
+  "please_wait": "Please wait…",
+  "update_available": "A new version of SAHAJ is ready",
+  "update_btn": "Update",
+  "privacy_policy": "Privacy policy"
 }
