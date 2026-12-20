@@ -3,6 +3,14 @@
 **Try it:** [Install the Android app](https://d1zgf66k2yorlq.cloudfront.net/install.html) · [Buyer storefront](https://d1zgf66k2yorlq.cloudfront.net/) · Admin portal (sign-in needed): https://main.d3q7zkw1dfe17h.amplifyapp.com
 In the app choose **New account**; the phone OTP is in test mode and is shown on screen.
 
+### Install the app – scan with your Android phone
+
+<p align="center">
+  <a href="https://d1zgf66k2yorlq.cloudfront.net/install.html"><img src="docs/sahaj-app-qr.png" alt="QR code to install the SAHAJ Android app" width="240"></a>
+</p>
+
+Scan the QR code with the phone camera, download the APK and allow **Install unknown apps** when Android asks.
+
 ## What problem does SAHAJ solve, and who is it for?
 
 India has millions of handloom weavers, potters, wood and bamboo workers, embroiderers, metal-smiths and folk painters. Most of them are in villages and small towns, many read little or no English, and many are not comfortable typing. Their work is beautiful, but selling it online asks for things they rarely have:

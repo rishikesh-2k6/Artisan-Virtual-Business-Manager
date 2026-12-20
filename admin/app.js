@@ -165,9 +165,10 @@
     $("listings").replaceChildren(el("p", { class: "empty", text: "Loading…" }));
     const data = await api(`/admin/listings?verification=${encodeURIComponent(listingFilter)}`);
     listingCache = data.items || [];
-    $("listings").replaceChildren(...(listingCache.length ? listingCache.map(listingCard) : [el("p", { class: "empty", text: "Nothing here." })]));
+    $("listings").replaceChildren(...(listingCache.length ? listingCache.map((p) => listingCard(p)) : [el("p", { class: "empty", text: "Nothing here." })]));
   }
   function listingCard(p, onChange = loadListings) {
+    if (typeof onChange !== "function") onChange = loadListings;
     const key = { artisanPhone: p.artisanPhone, productId: p.productId };
     const desc = Array.isArray(p.descEn) ? p.descEn : [];
     const img = safeUrl(p.studioImageUrl) || safeUrl(p.rawImageUrl);
