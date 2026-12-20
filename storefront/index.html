@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artisan VBM — B2B &amp; ONDC Digital Storefront</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --ink: #1f2421;
+      --muted: #5c6460;
+      --accent: #b45309;
+      --accent-dark: #92400e;
+      --green: #15803d;
+      --border: #e7dfd3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      background: linear-gradient(135deg, #78350f, #b45309);
+      color: #fff;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; }
+    header p { margin: 4px 0 0; opacity: 0.9; font-size: 0.92rem; }
+    .controls {
+      max-width: 1120px;
+      margin: 18px auto 0;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-ondc { background: #1d4ed8; color: #fff; }
+    .btn-lang { background: #fff; color: #1f2421; border: 1px solid rgba(255,255,255,0.4); }
+    main {
+      max-width: 1120px;
+      margin: 18px auto 48px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    }
+    .thumb {
+      height: 210px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .thumb-placeholder {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .badge-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cat {
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .verified {
+      color: var(--green);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    h2 { margin: 0; font-size: 1.08rem; line-height: 1.35; }
+    .price-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .price-main { font-size: 1.25rem; font-weight: 800; color: var(--green); }
+    .price-range { font-size: 0.78rem; color: var(--muted); }
+    ul.bullets { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.88rem; }
+    ul.bullets li { margin-bottom: 4px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      background: #f3f4f6;
+      color: #374151;
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .card-actions { margin-top: auto; display: flex; gap: 8px; padding-top: 6px; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Artisan VBM — Digital B2B &amp; ONDC Storefront</h1>
+      <p>Verified Rural Craft Catalog &bull; Bhashini Multilingual &bull; India Post Dispatch Ready</p>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn btn-lang" id="langToggle" onclick="toggleLang()">Language: EN / हिन्दी</button>
+      <button class="btn btn-ondc" onclick="exportOndcJson()">Export ONDC JSON</button>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="pill-row" id="categoryPills"></div>
+    <div id="statusLabel" style="font-size:0.86rem; color:var(--muted);">Loading catalog...</div>
+  </section>
+
+  <main id="grid"></main>
+
+  <footer>
+    SIH 2026 Problem Statement #90 &bull; Powered by AWS Serverless (S3 + DynamoDB + Bedrock Nova Lite) &amp; Bhashini Ready
+  </footer>
+
+  <script src="config.js"></script>
+  <script>
+    const FALLBACK_ITEMS = [
+      {
+        productId: "demo-stole-01",
+        status: "APPROVED",
+        category: "Handloom & Textiles",
+        titleEn: "Handwoven Maroon Banarasi Katan Silk Stole with Zari Border",
+        titleHi: "ज़री बॉर्डर के साथ हस्तनिर्मित मैरून बनारसी कतान सिल्क स्टोल",
+        descEn: [
+          "Authentic handloom Banarasi Katan silk weave crafted by Varanasi artisans.",
+          "Rich maroon body accented with traditional golden zari border motifs.",
+          "Ideal for festive wear, weddings, and boutique B2B sourcing."
+        ],
+        descHi: [
+          "वाराणसी के कुशल कारीगरों द्वारा पारंपरिक हैंडलूम कतान सिल्क बुनाई।",
+          "सुनहरे ज़री बॉर्डर और आकर्षक मैरून रंग में प्रीमियम फिनिश।"
+        ],
+        tags: ["banarasi silk", "handloom", "zari border", "ondc"],
+        suggestedPriceMin: 1550,
+        suggestedPriceOptimal: 2150,
+        suggestedPriceMax: 2950,
+        finalPrice: 2150,
+        studioImageUrl: ""
+      }
+    ];
+
+    let allItems = [];
+    let activeCategory = "All";
+    let showHindi = false;
+
+    function getApiBase() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("api")) return params.get("api").replace(/\/$/, "");
+      // config.js is written by infra/deploy.ps1 when the storefront is hosted on CloudFront
+      if (window.ARTISAN_API_BASE) return window.ARTISAN_API_BASE.replace(/\/$/, "");
+      if (window.location.protocol.startsWith("http") && window.location.port === "8000") {
+        return window.location.origin;
+      }
+      return "http://localhost:8000";
+    }
+
+    async function loadStorefront() {
+      const apiBase = getApiBase();
+      const statusEl = document.getElementById("statusLabel");
+      try {
+        const res = await fetch(`${apiBase}/storefront`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        allItems = data.items || [];
+        statusEl.textContent = `Live Catalog (${allItems.length} approved items) via ${apiBase}`;
+      } catch (err) {
+        allItems = FALLBACK_ITEMS;
+        statusEl.textContent = `Offline Demo Preview (${allItems.length} sample item)`;
+      }
+      renderCategories();
+      renderGrid();
+    }
+
+    function toggleLang() {
+      showHindi = !showHindi;
+      renderGrid();
+    }
+
+    function renderCategories() {
+      const cats = ["All", ...new Set(allItems.map(i => i.category || "Handicrafts"))];
+      const container = document.getElementById("categoryPills");
+      container.innerHTML = cats
+        .map(c => `<button class="pill ${c === activeCategory ? "active" : ""}" onclick="selectCategory('${c.replace(/'/g, "\\'")}')">${c}</button>`)
+        .join("");
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategories();
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const filtered = activeCategory === "All"
+        ? allItems
+        : allItems.filter(i => (i.category || "Handicrafts") === activeCategory);
+
+      const grid = document.getElementById("grid");
+      if (!filtered.length) {
+        grid.innerHTML = "<p>No approved listings in this category yet.</p>";
+        return;
+      }
+
+      const apiBase = getApiBase();
+      grid.innerHTML = filtered.map(item => {
+        const title = showHindi ? (item.titleHi || item.titleEn) : item.titleEn;
+        const bullets = showHindi ? (item.descHi || item.descEn || []) : (item.descEn || []);
+        const price = item.finalPrice || item.suggestedPriceOptimal || 0;
+        const imgSrc = item.studioImageUrl
+          ? (item.studioImageUrl.startsWith("http") ? item.studioImageUrl : `${apiBase}${item.studioImageUrl}`)
+          : "";
+        const waText = encodeURIComponent(
+          `Namaste! Check this verified Indian artisan product on Artisan VBM:\n*${item.titleEn}*\nCategory: ${item.category}\nB2B Price: ₹${price}\nLink: ${window.location.href}`
+        );
+
+        return `
+          <article class="card">
+            <div class="thumb">
+              ${imgSrc
+                ? `<img src="${imgSrc}" alt="${title}" />`
+                : `<div class="thumb-placeholder">1024x1024 Studio Canvas<br/><strong>${item.category || "Craft"}</strong></div>`}
+            </div>
+            <div class="body">
+              <div class="badge-row">
+                <span class="cat">${item.category || "Handicrafts"}</span>
+                <span class="verified">&#10003; Verified Artisan</span>
+              </div>
+              <h2>${title}</h2>
+              <div class="price-box">
+                <span class="price-main">&#8377;${price}</span>
+                <span class="price-range">Range: &#8377;${item.suggestedPriceMin || price} - &#8377;${item.suggestedPriceMax || price}</span>
+              </div>
+              <ul class="bullets">${bullets.slice(0, 3).map(b => `<li>${b}</li>`).join("")}</ul>
+              <div class="tags">${(item.tags || []).slice(0, 5).map(t => `<span class="tag">#${t}</span>`).join("")}</div>
+              <div class="card-actions">
+                <a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${waText}">Share on WhatsApp</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function exportOndcJson() {
+      const payload = {
+        context: { domain: "ONDC:RET16", country: "IND", action: "on_search" },
+        catalog: {
+          "bpp/providers": [
+            {
+              id: "artisan-vbm-cluster-01",
+              items: allItems.map(i => ({
+                id: i.productId,
+                descriptor: { name: i.titleEn, long_desc: (i.descEn || []).join(" ") },
+                category_id: i.category,
+                price: { currency: "INR", value: String(i.finalPrice || i.suggestedPriceOptimal || 0) }
+              }))
+            }
+          ]
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ondc_artisan_catalog.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    loadStorefront();
+  </script>
+</body>
+</html>

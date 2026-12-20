@@ -1,0 +1,363 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Artisan Virtual Business Manager (SIH 2026 PS #90) - full serverless stack in ap-south-1:
+  API Gateway HTTP API + Lambda (API, image studio, Bedrock Nova Lite catalog & pricing,
+  Polly read-back) + Step Functions (+ Transcribe) + DynamoDB + S3 media + S3/CloudFront
+  storefront & APK download (QR) + AWS Budgets alarm.
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+    Description: Bedrock model or inference profile used for listings and pricing.
+  EnhancerImageUri:
+    Type: String
+    Default: ""
+    Description: >
+      Optional ECR image URI of backend/image_enhancer (rembg background removal), built with
+      infra/build_rembg_image.ps1. Leave empty to use the Pillow zip enhancer (no Docker needed).
+  BudgetEmail:
+    Type: String
+    Default: ""
+    Description: Email for the monthly cost alarm. Leave empty to skip the budget.
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 50
+    Description: Monthly cost alarm threshold in USD.
+
+Conditions:
+  UseRembgImage: !Not [!Equals [!Ref EnhancerImageUri, ""]]
+  UseZipEnhancer: !Equals [!Ref EnhancerImageUri, ""]
+  HasBudgetEmail: !Not [!Equals [!Ref BudgetEmail, ""]]
+
+Globals:
+  Function:
+    # Runtime is set per zip function (container functions may not have one)
+    Architectures: [x86_64]
+    MemorySize: 512
+    Timeout: 30
+    Environment:
+      Variables:
+        MEDIA_BUCKET: !Ref MediaBucket
+        TABLE_NAME: !Ref CatalogTable
+        LOG_LEVEL: INFO
+
+Resources:
+  # ------------------------------------------------------------------ storage
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub artisan-media-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [GET, PUT]
+            AllowedOrigins: ["*"]
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-raw-uploads
+            Status: Enabled
+            Prefix: raw/
+            ExpirationInDays: 90
+
+  CatalogTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-ArtisanCatalog
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+
+  # ------------------------------------------------------------------ AI Lambdas
+  ImageEnhancerZipFunction:
+    Type: AWS::Serverless::Function
+    Condition: UseZipEnhancer
+    Properties:
+      Description: Studio photo - lighting fix + white 1024x1024 canvas (Pillow)
+      CodeUri: backend/image_enhancer/
+      Handler: handler.lambda_handler
+      Runtime: python3.13
+      MemorySize: 1536
+      Timeout: 60
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+
+  ImageEnhancerRembgFunction:
+    Type: AWS::Serverless::Function
+    Condition: UseRembgImage
+    Properties:
+      Description: Studio photo with rembg background removal (container image)
+      PackageType: Image
+      ImageUri: !Ref EnhancerImageUri
+      MemorySize: 3008
+      Timeout: 90
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+
+  CatalogAndPriceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Bedrock Nova Lite - listing in English, Hindi and the artisan's language + fair price
+      CodeUri: backend/catalog_and_price/
+      Handler: handler.lambda_handler
+      Runtime: python3.13
+      Timeout: 60
+      Environment:
+        Variables:
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref MediaBucket
+        - DynamoDBReadPolicy:
+            TableName: !Ref CatalogTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource:
+                - arn:aws:bedrock:*::foundation-model/*
+                - !Sub arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*
+
+  AudioReadbackFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Amazon Polly voice summary of the listing (hi-IN / en-IN)
+      CodeUri: backend/audio_readback/
+      Handler: handler.lambda_handler
+      Runtime: python3.13
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+
+  # ------------------------------------------------------------------ async pipeline
+  ProcessingStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub ${AWS::StackName}-pipeline
+      DefinitionUri: infra/step_functions.asl.json
+      DefinitionSubstitutions:
+        ImageEnhancerLambdaArn: !If [UseRembgImage, !GetAtt ImageEnhancerRembgFunction.Arn, !GetAtt ImageEnhancerZipFunction.Arn]
+        CatalogAndPriceLambdaArn: !GetAtt CatalogAndPriceFunction.Arn
+        AudioReadbackLambdaArn: !GetAtt AudioReadbackFunction.Arn
+        TableName: !Ref CatalogTable
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !If [UseRembgImage, !Ref ImageEnhancerRembgFunction, !Ref ImageEnhancerZipFunction]
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CatalogAndPriceFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref AudioReadbackFunction
+        - DynamoDBWritePolicy:
+            TableName: !Ref CatalogTable
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+        - Statement:
+            - Effect: Allow
+              Action: transcribe:StartTranscriptionJob
+              Resource: "*"
+
+  # ------------------------------------------------------------------ public API
+  ArtisanHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowHeaders: [content-type, x-artisan-phone]
+        AllowMethods: [GET, POST, OPTIONS]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: App + storefront REST API (routes in backend/api/handler.py)
+      CodeUri: backend/api/
+      Handler: handler.lambda_handler
+      Runtime: python3.13
+      Timeout: 29
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ProcessingStateMachine
+          ENHANCER_FUNCTION_NAME: !If [UseRembgImage, !Ref ImageEnhancerRembgFunction, !Ref ImageEnhancerZipFunction]
+          CATALOG_FUNCTION_NAME: !Ref CatalogAndPriceFunction
+          READBACK_FUNCTION_NAME: !Ref AudioReadbackFunction
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CatalogTable
+        - LambdaInvokePolicy:
+            FunctionName: !If [UseRembgImage, !Ref ImageEnhancerRembgFunction, !Ref ImageEnhancerZipFunction]
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CatalogAndPriceFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref AudioReadbackFunction
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt ProcessingStateMachine.Name
+      Events:
+        Health:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /health}
+        Presign:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /presign}
+        EnhanceImage:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /enhance-image}
+        Process:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /process}
+        ListListings:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /listings}
+        ApproveListing:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: "/listings/{id}/approve"}
+        Storefront:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /storefront}
+        ListOrders:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /orders}
+        DispatchOrder:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: "/orders/{id}/dispatch"}
+
+  # ------------------------------------------------------------------ storefront + APK (CloudFront)
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub artisan-web-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  WebOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AWS::StackName}-web-oac
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  WebDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Artisan storefront + app download
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: web-s3
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt WebOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: web-s3
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${WebBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}
+
+  # ------------------------------------------------------------------ cost guard
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasBudgetEmail
+    Properties:
+      Budget:
+        BudgetName: !Sub ${AWS::StackName}-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MonthlyBudgetUsd
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+
+Outputs:
+  ApiUrl:
+    Description: Put this in the app (Server address) - deploy.ps1 bakes it into the APK
+    Value: !Sub https://${ArtisanHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  StorefrontUrl:
+    Description: Buyer storefront (CloudFront)
+    Value: !Sub https://${WebDistribution.DomainName}/
+  InstallPageUrl:
+    Description: QR code page to download the Android app
+    Value: !Sub https://${WebDistribution.DomainName}/install.html
+  ApkUrl:
+    Value: !Sub https://${WebDistribution.DomainName}/app/ArtisanManager.apk
+  WebBucketName:
+    Value: !Ref WebBucket
+  WebDistributionId:
+    Value: !Ref WebDistribution
+  MediaBucketName:
+    Value: !Ref MediaBucket
+  CatalogTableName:
+    Value: !Ref CatalogTable
+  StateMachineArn:
+    Value: !Ref ProcessingStateMachine

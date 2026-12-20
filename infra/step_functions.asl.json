@@ -1,0 +1,200 @@
+{
+  "Comment": "Artisan Virtual Business Manager - 4-State Serverless AI Pipeline (ap-south-1)",
+  "StartAt": "ParallelProcessing",
+  "States": {
+    "ParallelProcessing": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "EnhanceProductImage",
+          "States": {
+            "EnhanceProductImage": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "${ImageEnhancerLambdaArn}",
+                "Payload": {
+                  "bucket.$": "$.bucket",
+                  "rawImageKey.$": "$.rawImageKey",
+                  "studioImageKey.$": "$.studioImageKey"
+                }
+              },
+              "OutputPath": "$.Payload",
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.AWSLambdaException",
+                    "Lambda.SdkClientException"
+                  ],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 2,
+                  "BackoffRate": 2
+                }
+              ],
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "HasVoiceRecording",
+          "States": {
+            "HasVoiceRecording": {
+              "Type": "Choice",
+              "Comment": "The app usually transcribes on the phone; only start Transcribe if audio was uploaded",
+              "Choices": [
+                {
+                  "And": [
+                    {
+                      "Variable": "$.audioKey",
+                      "IsPresent": true
+                    },
+                    {
+                      "Not": {
+                        "Variable": "$.audioKey",
+                        "StringEquals": ""
+                      }
+                    }
+                  ],
+                  "Next": "StartAudioTranscription"
+                }
+              ],
+              "Default": "NoVoiceRecording"
+            },
+            "NoVoiceRecording": {
+              "Type": "Pass",
+              "Result": {
+                "skipped": true
+              },
+              "End": true
+            },
+            "StartAudioTranscription": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::aws-sdk:transcribe:startTranscriptionJob",
+              "Parameters": {
+                "TranscriptionJobName.$": "States.Format('artisan-job-{}', $.productId)",
+                "LanguageCode.$": "$.transcribeLanguageCode",
+                "Media": {
+                  "MediaFileUri.$": "States.Format('s3://{}/{}', $.bucket, $.audioKey)"
+                },
+                "OutputBucketName.$": "$.bucket",
+                "OutputKey.$": "States.Format('audio/transcript_{}.json', $.productId)"
+              },
+              "End": true
+            }
+          }
+        }
+      ],
+      "ResultPath": "$.parallelResults",
+      "Next": "CatalogAndPrice"
+    },
+    "CatalogAndPrice": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${CatalogAndPriceLambdaArn}",
+        "Payload": {
+          "bucket.$": "$.bucket",
+          "studioImageKey.$": "$.parallelResults[0].studioImageKey",
+          "transcript.$": "$.transcriptFallback",
+          "craftCategory.$": "$.craftCategory",
+          "materialTier.$": "$.materialTier",
+          "rawMaterialCost.$": "$.rawMaterialCost"
+        }
+      },
+      "ResultSelector": {
+        "catalog.$": "$.Payload"
+      },
+      "ResultPath": "$.catalogOutput",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "GenerateAudioReadback"
+    },
+    "GenerateAudioReadback": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AudioReadbackLambdaArn}",
+        "Payload": {
+          "bucket.$": "$.bucket",
+          "productId.$": "$.productId",
+          "language.$": "$.language",
+          "title_en.$": "$.catalogOutput.catalog.title_en",
+          "title_hi.$": "$.catalogOutput.catalog.title_hi",
+          "optimalPrice.$": "$.catalogOutput.catalog.pricing.optimal"
+        }
+      },
+      "ResultSelector": {
+        "readback.$": "$.Payload"
+      },
+      "ResultPath": "$.readbackOutput",
+      "Next": "SaveDraftToDynamoDB"
+    },
+    "SaveDraftToDynamoDB": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${TableName}",
+        "Item": {
+          "PK": {
+            "S.$": "States.Format('ARTISAN#{}', $.artisanPhone)"
+          },
+          "SK": {
+            "S.$": "States.Format('PRODUCT#{}', $.productId)"
+          },
+          "status": {
+            "S": "DRAFT"
+          },
+          "rawImageKey": {
+            "S.$": "$.rawImageKey"
+          },
+          "studioImageKey": {
+            "S.$": "$.parallelResults[0].studioImageKey"
+          },
+          "audioKey": {
+            "S.$": "$.audioKey"
+          },
+          "readbackAudioKey": {
+            "S.$": "$.readbackOutput.readback.readbackAudioKey"
+          },
+          "titleEn": {
+            "S.$": "$.catalogOutput.catalog.title_en"
+          },
+          "titleHi": {
+            "S.$": "$.catalogOutput.catalog.title_hi"
+          },
+          "category": {
+            "S.$": "$.catalogOutput.catalog.category"
+          },
+          "suggestedPriceMin": {
+            "N.$": "States.JsonToString($.catalogOutput.catalog.pricing.min)"
+          },
+          "suggestedPriceOptimal": {
+            "N.$": "States.JsonToString($.catalogOutput.catalog.pricing.optimal)"
+          },
+          "suggestedPriceMax": {
+            "N.$": "States.JsonToString($.catalogOutput.catalog.pricing.max)"
+          },
+          "productId": {
+            "S.$": "$.productId"
+          },
+          "language": {
+            "S.$": "$.language"
+          },
+          "createdAt": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# AWS SAM build output
+.aws-sam/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local server data (test photos, local DB)
+backend/api/local_media/
+backend/api/local_db.json
+
+# Secrets / credentials - never commit
+.env
+.env.*
+*.pem
+*.jks
+*.keystore
+key.properties
+mobile/android/key.properties
+mobile/android/local.properties
+google-services.json
+
+# Build artifacts
+*.apk
+*.aab
+mobile/build/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
