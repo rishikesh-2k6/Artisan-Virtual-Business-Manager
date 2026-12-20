@@ -24,6 +24,7 @@ import boto3
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import BotoCoreError, ClientError
 
+import admin_api
 import sarvam_stt
 
 logger = logging.getLogger(__name__)
@@ -37,7 +38,7 @@ CORS_HEADERS = {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type,x-artisan-phone",
+    "Access-Control-Allow-Headers": "Content-Type,x-artisan-phone,Authorization",
 }
 
 
@@ -437,6 +438,11 @@ def _handle_approve(
         ":approved": "APPROVED",
         ":ts": datetime.now(timezone.utc).isoformat(),
     }
+    if _admin_verification_required():
+        # Goes to the admin portal's review queue; only VERIFIED listings reach buyers.
+        update_expr += ", verificationStatus = :pending, verificationNote = :empty"
+        expr_vals[":pending"] = "PENDING"
+        expr_vals[":empty"] = ""
     if final_price is not None:
         update_expr += ", finalPrice = :fp"
         expr_vals[":fp"] = Decimal(str(final_price))
@@ -451,12 +457,16 @@ def _handle_approve(
     return _response(200, {"status": "APPROVED", "product": resp.get("Attributes", {})})
 
 
+def _admin_verification_required() -> bool:
+    return os.environ.get("REQUIRE_ADMIN_VERIFICATION", "").lower() == "true"
+
+
 def _handle_storefront(ddb: Any, s3_client: Any, table_name: str, bucket: str) -> dict[str, Any]:
     table = ddb.Table(table_name)
-    resp = table.scan(
-        FilterExpression=Attr("SK").begins_with("PRODUCT#") & Attr("status").eq("APPROVED")
-    )
-    items = [_decimal_to_native(x) for x in resp.get("Items", [])]
+    visible = Attr("SK").begins_with("PRODUCT#") & Attr("status").eq("APPROVED")
+    if _admin_verification_required():
+        visible = visible & Attr("verificationStatus").eq("VERIFIED")
+    items = [_decimal_to_native(x) for x in admin_api._scan_all(table, FilterExpression=visible)]
     for item in items:
         item["studioImageUrl"] = _presign_get_url(s3_client, bucket, item.get("studioImageKey"))
     return _response(200, {"items": items, "count": len(items)})
@@ -566,6 +576,10 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
     try:
         body = _parse_body(event)
+        if path.startswith("/admin/"):
+            return admin_api.handle_admin(
+                method, path, event, body, ddb.Table(table_name),
+                lambda key: _presign_get_url(s3_client, bucket, key), _decimal_to_native, _response)
         if method == "POST" and path == "/presign":
             return _handle_presign(body, s3_client, bucket)
         if method == "POST" and path == "/enhance-image":

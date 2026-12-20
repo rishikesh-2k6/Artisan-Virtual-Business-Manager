@@ -27,6 +27,7 @@ artisan-vbm/
 ├── backend/audio_readback/  Polly read-back
 ├── template.yaml            AWS SAM: the whole AWS stack (see AWS_SETUP.md)
 ├── infra/                   deploy.ps1 (one-command AWS deploy), build_rembg_image.ps1, Step Functions ASL, make_install_page.py
+├── admin/                   admin portal (AWS Amplify + Cognito): verify listings, orders, artisans
 └── storefront/index.html    web storefront for buyers
 ```
 
@@ -160,6 +161,8 @@ Follow **[AWS_SETUP.md](AWS_SETUP.md)**. After installing the AWS CLI, SAM and P
 ```
 
 It creates API Gateway, Lambda, Bedrock Nova Lite, Polly, Step Functions + Transcribe, DynamoDB, S3, CloudFront and a budget alarm, all from [`template.yaml`](template.yaml). It then seeds demo data, builds the APK pointing at AWS, and publishes the storefront plus a QR install page on CloudFront.
+
+It also deploys the **admin portal** (`admin/`) to **AWS Amplify Hosting**, with Amazon Cognito sign-in. Admins verify listings before buyers can see them, and manage orders and artisans. Invite an admin with `infra\create_admin.ps1 -Email <email>` (see AWS_SETUP.md, Step 5b).
 
 ---
 

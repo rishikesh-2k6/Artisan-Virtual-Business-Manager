@@ -42,6 +42,9 @@ When it is done:
 | **DynamoDB** (on-demand) | Products, orders (GPS + photo proof + India Post tracking), pricing reference rows |
 | **S3** | Media (private, encrypted, raw uploads expire after 90 days) and the web bucket |
 | **CloudFront** (OAC, private bucket) | Storefront, QR install page, APK download |
+| **AWS Amplify Hosting** | The admin portal (`admin/`), deployed by `deploy.ps1` |
+| **Amazon Cognito** | Admin sign-in. Only invited users in the `admins` group can use `/admin/*` (API Gateway JWT authorizer) |
+| **SSM Parameter Store** | The Sarvam AI speech-to-text key, encrypted (SecureString) |
 | **AWS Budgets** | Email when spend passes 80% of your monthly limit |
 | **CloudWatch Logs** | Logs from every Lambda |
 
@@ -183,6 +186,27 @@ curl.exe -H "x-artisan-phone: +919876543210" https://xxxx.execute-api.ap-south-1
    - Saves the DynamoDB draft and returns it to the app.
 3. If any AI step fails, the API still saves a usable draft with labour-aware pricing (`aiSource: rules`), so the demo never breaks.
 4. Async path: when a client uploads a voice note (`/presign` → S3 `audio/`) and sends `audioKey`, `/process` starts **Step Functions**. That runs enhance ‖ **Transcribe**, then Bedrock, then Polly, then DynamoDB, and returns `202`.
+
+## Step 5b – Admin portal (AWS Amplify + Cognito)
+
+`deploy.ps1` publishes the admin portal to **AWS Amplify Hosting** and prints its address (`Admin portal (Amplify)`).
+
+Invite yourself, or another admin. Cognito emails a temporary password, and you choose your own password at first sign-in:
+
+```powershell
+.\artisan-vbm\infra\create_admin.ps1 -Email admin@example.com
+```
+
+What admins can do:
+
+- **Listings:** when an artisan approves a listing in the app, it joins the **Waiting for verification** queue. Only listings an admin marks **Verify** appear on the buyer storefront. **Reject** needs a reason, which is stored with the listing. Admins can also edit the title, price, category and description, or delete a listing.
+- **Orders:** move an order through Received → Confirmed → Preparing → Ready for pickup → Shipped → Delivered, and add the India Post tracking ID. Each change is recorded with who made it.
+- **Dashboard and Artisans:** counts, order value, and each artisan's products, orders and languages.
+
+Security:
+
+- `/admin/*` routes need a Cognito ID token from the `admins` group. API Gateway rejects anything else with 401, and the Lambda checks the group again.
+- The portal renders artisan text as plain text, never as HTML.
 
 ## Step 6 (optional) – AI background removal with rembg
 

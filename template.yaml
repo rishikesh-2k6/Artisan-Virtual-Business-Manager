@@ -197,12 +197,21 @@ Resources:
     Properties:
       CorsConfiguration:
         AllowOrigins: ["*"]
-        AllowHeaders: [content-type, x-artisan-phone]
+        AllowHeaders: [content-type, x-artisan-phone, authorization]
         AllowMethods: [GET, POST, OPTIONS]
         MaxAge: 600
       DefaultRouteSettings:
         ThrottlingBurstLimit: 50
         ThrottlingRateLimit: 20
+      Auth:
+        # Only the /admin/* routes use this; app and storefront routes stay open (test mode).
+        Authorizers:
+          AdminCognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${AdminUserPool}
+              audience:
+                - !Ref AdminUserPoolClient
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -219,6 +228,7 @@ Resources:
           CATALOG_FUNCTION_NAME: !Ref CatalogAndPriceFunction
           READBACK_FUNCTION_NAME: !Ref AudioReadbackFunction
           SARVAM_KEY_PARAM: !Sub /${SarvamKeyParameterName}
+          REQUIRE_ADMIN_VERIFICATION: "true"
       Policies:
         - S3CrudPolicy:
             BucketName: !Ref MediaBucket
@@ -265,8 +275,102 @@ Resources:
         DispatchOrder:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: "/orders/{id}/dispatch"}
+        AdminStats:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /admin/stats, Auth: {Authorizer: AdminCognito}}
+        AdminListings:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /admin/listings, Auth: {Authorizer: AdminCognito}}
+        AdminVerifyListing:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /admin/listings/verify, Auth: {Authorizer: AdminCognito}}
+        AdminUpdateListing:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /admin/listings/update, Auth: {Authorizer: AdminCognito}}
+        AdminDeleteListing:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /admin/listings/delete, Auth: {Authorizer: AdminCognito}}
+        AdminOrders:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /admin/orders, Auth: {Authorizer: AdminCognito}}
+        AdminOrderStatus:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /admin/orders/status, Auth: {Authorizer: AdminCognito}}
+        AdminArtisans:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /admin/artisans, Auth: {Authorizer: AdminCognito}}
 
   # ------------------------------------------------------------------ storefront + APK (CloudFront)
+  # ------------------------------------------------------------ admin portal
+  AdminUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub ${AWS::StackName}-admins
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true   # no public sign-up: admins are invited
+        InviteMessageTemplate:
+          EmailSubject: Your SAHAJ admin portal account
+          EmailMessage: "Welcome to the SAHAJ admin portal. Username: {username}  Temporary password: {####}  You will set your own password at first sign-in."
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 10
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - {Name: verified_email, Priority: 1}
+
+  AdminUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      ClientName: admin-portal
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      IdTokenValidity: 1
+      AccessTokenValidity: 1
+      RefreshTokenValidity: 1
+      TokenValidityUnits: {IdToken: hours, AccessToken: hours, RefreshToken: days}
+
+  AdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: admins
+      UserPoolId: !Ref AdminUserPool
+      Description: Can verify listings and manage SAHAJ data
+
+  AdminPortalApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Sub ${AWS::StackName}-admin-portal
+      Description: SAHAJ admin portal (static site, deployed by infra/deploy.ps1)
+      Platform: WEB
+      CustomHeaders: |
+        customHeaders:
+          - pattern: '**'
+            headers:
+              - key: X-Frame-Options
+                value: DENY
+              - key: X-Content-Type-Options
+                value: nosniff
+              - key: Referrer-Policy
+                value: no-referrer
+              - key: Cache-Control
+                value: no-cache
+
+  AdminPortalBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt AdminPortalApp.AppId
+      BranchName: main
+      Stage: PRODUCTION
+
   WebBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -374,3 +478,12 @@ Outputs:
     Value: !Ref CatalogTable
   StateMachineArn:
     Value: !Ref ProcessingStateMachine
+  AdminPortalUrl:
+    Description: Admin portal (AWS Amplify Hosting)
+    Value: !Sub https://main.${AdminPortalApp.DefaultDomain}
+  AdminPortalAppId:
+    Value: !GetAtt AdminPortalApp.AppId
+  AdminUserPoolId:
+    Value: !Ref AdminUserPool
+  AdminUserPoolClientId:
+    Value: !Ref AdminUserPoolClient

@@ -73,7 +73,7 @@ Write-Host "[OK] AWS account $($identity.Account) as $($identity.Arn)"
 if (-not $SkipBuild) {
     Push-Location $Root
     try {
-        Write-Host "`n[1/4] sam build ..." -ForegroundColor Cyan
+        Write-Host "`n[1/5] sam build ..." -ForegroundColor Cyan
         Invoke-Checked { sam build --template-file template.yaml } "sam build"
 
         $deployArgs = @("deploy", "--stack-name", $StackName, "--region", $Region, "--no-confirm-changeset",
@@ -102,7 +102,7 @@ if (-not $SkipBuild) {
         else { Write-Warning "No SARVAM_API_KEY - /transcribe will report 'not configured' and the app uses on-phone speech recognition." }
         $sarvamKey = $null
         if ($overrides.Count -gt 0) { $deployArgs += "--parameter-overrides"; $deployArgs += $overrides }
-        Write-Host "`n[1/4] sam deploy (first run takes ~5-8 min; CloudFront is the slow part) ..." -ForegroundColor Cyan
+        Write-Host "`n[1/5] sam deploy (first run takes ~5-8 min; CloudFront is the slow part) ..." -ForegroundColor Cyan
         Invoke-Checked { & sam @deployArgs } "sam deploy"
     }
     finally { Pop-Location }
@@ -117,7 +117,7 @@ $ApiUrl = $out["ApiUrl"]; $Table = $out["CatalogTableName"]; $WebBucket = $out["
 Write-Host "[OK] API: $ApiUrl"
 
 # ---------------------------------------------------------------- 2. seed DynamoDB
-Write-Host "`n[2/4] Seeding DynamoDB '$Table' ..." -ForegroundColor Cyan
+Write-Host "`n[2/5] Seeding DynamoDB '$Table' ..." -ForegroundColor Cyan
 # Pricing reference rows. The PKs match the app's craftCategory values
 # (e.g. "Pottery & Terracotta" -> POTTERY_TERRACOTTA).
 $pricing = @(
@@ -169,7 +169,7 @@ foreach ($o in $orders) {
 # ---------------------------------------------------------------- 3. APK pointing at AWS
 $apk = Join-Path $Root "mobile\build\app\outputs\flutter-apk\app-release.apk"
 if (-not $SkipApk) {
-    Write-Host "`n[3/4] Building release APK with API_BASE_URL=$ApiUrl ..." -ForegroundColor Cyan
+    Write-Host "`n[3/5] Building release APK with API_BASE_URL=$ApiUrl ..." -ForegroundColor Cyan
     if (-not (Test-Path $FlutterExe)) { throw "Flutter not found at $FlutterExe (use -FlutterExe or -SkipApk)." }
     Push-Location (Join-Path $Root "mobile")
     try {
@@ -179,7 +179,7 @@ if (-not $SkipApk) {
 }
 
 # ---------------------------------------------------------------- 4. storefront + QR page
-Write-Host "`n[4/4] Publishing storefront, APK and QR page to CloudFront ..." -ForegroundColor Cyan
+Write-Host "`n[4/5] Publishing storefront, APK and QR page to CloudFront ..." -ForegroundColor Cyan
 $configFile = Join-Path $Work "config.js"
 Write-Utf8NoBom $configFile "window.ARTISAN_API_BASE = `"$ApiUrl`";`n"
 $installFile = Join-Path $Work "install.html"
@@ -199,10 +199,37 @@ if (Test-Path $apk) {
 }
 aws cloudfront create-invalidation --distribution-id $out["WebDistributionId"] --paths "/*" | Out-Null
 
+# ---------------------------------------------------------------- 5. admin portal -> AWS Amplify Hosting
+Write-Host "`n[5/5] Deploying the admin portal to AWS Amplify Hosting ..." -ForegroundColor Cyan
+$adminApp = $out["AdminPortalAppId"]
+$stage = Join-Path $Work "admin-site"
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Path $stage | Out-Null
+Copy-Item (Join-Path $Root "admin\*") $stage
+Write-Utf8NoBom (Join-Path $stage "config.js") ("window.SAHAJ_ADMIN = { apiBase: `"$ApiUrl`", region: `"$Region`", " +
+    "userPoolClientId: `"$($out['AdminUserPoolClientId'])`" };`n")
+$zip = Join-Path $Work "admin-site.zip"
+if (Test-Path $zip) { Remove-Item -Force $zip }
+Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
+$deployment = aws amplify create-deployment --app-id $adminApp --branch-name main --region $Region --output json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw "amplify create-deployment failed." }
+Invoke-Checked { curl.exe -s -f -X PUT -H "Content-Type: application/zip" --upload-file $zip $deployment.zipUploadUrl | Out-Null } "upload admin portal"
+Invoke-Checked { aws amplify start-deployment --app-id $adminApp --branch-name main --job-id $deployment.jobId --region $Region | Out-Null } "amplify start-deployment"
+$jobStatus = "PENDING"
+for ($i = 0; $i -lt 60 -and $jobStatus -notin @("SUCCEED", "FAILED", "CANCELLED"); $i++) {
+    Start-Sleep -Seconds 5
+    $jobStatus = aws amplify get-job --app-id $adminApp --branch-name main --job-id $deployment.jobId --region $Region `
+        --query "job.summary.status" --output text
+}
+if ($jobStatus -ne "SUCCEED") { throw "Admin portal deployment ended with status $jobStatus." }
+Write-Host "[OK] Admin portal deployed (Amplify job $($deployment.jobId))"
+
 Write-Host "`n=== DONE ===" -ForegroundColor Green
 Write-Host "API (app server address) : $ApiUrl"
 Write-Host "Health check             : $ApiUrl/health"
 Write-Host "Buyer storefront         : $($out['StorefrontUrl'])"
 Write-Host "QR install page          : $($out['InstallPageUrl'])   <- open on laptop, scan with phone"
 Write-Host "Demo login phone         : $DemoArtisanPhone (demo orders are stored under this number)"
+Write-Host "Admin portal (Amplify)   : $($out['AdminPortalUrl'])"
+Write-Host "Invite an admin          : .\infra\create_admin.ps1 -Email <admin email>"
 if ($BudgetEmail) { Write-Host "Budget alarm             : confirm the AWS email sent to $BudgetEmail" }

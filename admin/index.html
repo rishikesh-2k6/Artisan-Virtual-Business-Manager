@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>SAHAJ Admin Portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Sign in (Amazon Cognito) -->
+  <main id="login-view" class="login" hidden>
+    <form id="login-form" class="card login-card" autocomplete="on">
+      <h1>SAHAJ <span>Admin</span></h1>
+      <p class="muted">Verify artisan listings and manage marketplace data.</p>
+      <label>Email <input id="login-email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn primary">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+    <form id="newpass-form" class="card login-card" hidden>
+      <h1>Set your password</h1>
+      <p class="muted">First sign-in: choose a new password (10+ characters, upper and lower case, a number).</p>
+      <label>New password <input id="new-password" type="password" autocomplete="new-password" minlength="10" required></label>
+      <button type="submit" class="btn primary">Save and sign in</button>
+      <p id="newpass-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- Portal -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div class="brand">SAHAJ <span>Admin</span></div>
+      <nav id="tabs">
+        <button data-tab="dashboard" class="tab active">Dashboard</button>
+        <button data-tab="listings" class="tab">Listings</button>
+        <button data-tab="orders" class="tab">Orders</button>
+        <button data-tab="artisans" class="tab">Artisans</button>
+      </nav>
+      <div class="who"><span id="who"></span><button id="logout" class="btn ghost">Sign out</button></div>
+    </header>
+
+    <main class="content">
+      <section id="tab-dashboard">
+        <h2>Overview</h2>
+        <div id="stats" class="stats"></div>
+        <div class="callout" id="pending-callout" hidden>
+          <span id="pending-text"></span>
+          <button class="btn primary" id="go-pending">Review now</button>
+        </div>
+      </section>
+
+      <section id="tab-listings" hidden>
+        <div class="section-head">
+          <h2>Listings</h2>
+          <div class="filters" id="listing-filters">
+            <button data-v="PENDING" class="chip active">Waiting for verification</button>
+            <button data-v="VERIFIED" class="chip">Verified</button>
+            <button data-v="REJECTED" class="chip">Rejected</button>
+            <button data-v="DRAFT" class="chip">Drafts (not submitted)</button>
+            <button data-v="ALL" class="chip">All</button>
+          </div>
+        </div>
+        <div id="listings" class="grid"></div>
+      </section>
+
+      <section id="tab-orders" hidden>
+        <h2>Orders</h2>
+        <div class="table-wrap"><table id="orders-table"></table></div>
+      </section>
+
+      <section id="tab-artisans" hidden>
+        <h2>Artisans</h2>
+        <div class="table-wrap"><table id="artisans-table"></table></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit listing -->
+  <dialog id="edit-dialog">
+    <form id="edit-form" method="dialog">
+      <h3>Edit listing</h3>
+      <label>Title (English) <input name="titleEn" maxlength="300"></label>
+      <label>Title (Hindi) <input name="titleHi" maxlength="300"></label>
+      <label>Title (artisan's language) <input name="titleLocal" maxlength="300"></label>
+      <label>Category <input name="category" maxlength="300"></label>
+      <label>Material <input name="material" maxlength="300"></label>
+      <label>Size <input name="dimensions" maxlength="300"></label>
+      <label>Final price (₹) <input name="finalPrice" type="number" min="1" step="1"></label>
+      <label>Description (English, one point per line) <textarea name="descEn" rows="5"></textarea></label>
+      <p id="edit-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+        <button id="edit-save" value="save" class="btn primary">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
