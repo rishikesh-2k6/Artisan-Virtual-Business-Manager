@@ -13,12 +13,10 @@
   "server_online": "जुड़ल अछि",
   "offline_mode": "ऑफलाइन मोड",
   "server_url": "सर्वरक पता",
-
   "choose_lang_title": "अपन भाषा चुनू",
   "choose_lang_sub": "22 भारतीय भाषा + अंग्रेजी (भाषिणी)",
   "search_lang": "भाषा खोजू",
   "lang_selected": "अहाँ {lang} चुनलहुँ",
-
   "trust_title": "कारीगर सत्यापन",
   "trust_sub": "अहाँ पंजीकृत कारीगर छी, एकर एक बेरक जाँच",
   "qr_badge": "सरकार द्वारा विश्वसनीय • ONDC लेल तैयार",
@@ -39,14 +37,12 @@
   "otp_invalid": "गलत OTP",
   "verify_enter": "सत्यापित करू आ भीतर जाउ",
   "verified_once": "सत्यापन भ' गेल। आब फेर लॉग इन नहि करय पड़त।",
-
   "occ_weaver": "हथकरघा बुनकर",
   "occ_potter": "कुम्हार",
   "occ_wood": "लकड़ी आ बाँसक काज",
   "occ_embroidery": "कढ़ाई आ कपड़ा",
   "occ_metal": "धातु आ गहनाक काज",
   "occ_painter": "मिथिला लोक चित्रकला",
-
   "hello": "प्रणाम, {name}",
   "home_title": "मुख्य पन्ना",
   "home_subtitle": "शुरू करबाक लेल पैघ डिब्बा पर टैप करू",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "ऑर्डर आ डाक",
   "p4_sub": "स्थान + फोटो + इंडिया पोस्ट",
-
   "cat_all": "सब",
   "cat_textiles": "हथकरघा आ कपड़ा",
   "cat_pottery": "माटि आ टेराकोटा",
@@ -66,7 +61,6 @@
   "cat_bamboo": "बाँस आ बेंत",
   "cat_jewelry": "गहना आ धातु",
   "cat_painting": "चित्रकला आ लोककला",
-
   "upload_title": "नव सामान",
   "step_count": "चरण {n} / 3",
   "step_photos": "फोटो लिअ",
@@ -95,7 +89,6 @@
   "before": "पहिने",
   "after": "बाद मे",
   "choose_category": "ई कोन तरहक सामान अछि?",
-
   "bot_intro": "हम किछु प्रश्न पुछब। माइक दबा क' उत्तर दिअ।",
   "bot_q_describe": "एहि सामानक बारे मे बताउ।",
   "bot_q_material": "ई कथी सँ बनल अछि?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "माइक उपलब्ध नहि अछि। उत्तर लिखू।",
   "generate_listing": "हमर सामानक सूची बनाउ",
   "generating": "AI अहाँक सूची लिखि रहल अछि…",
-
   "review_title": "जाँचू आ मंजूर करू",
   "price_range": "सुझाओल दाम",
   "price_min": "सबसँ कम",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}। सुझाओल दाम {price} टका। मंजूर करबाक लेल हरियर बटन दबाउ।",
   "status_draft": "मसौदा",
   "status_approved": "बिक्री पर",
-
   "catalog_title": "हमर सामान",
   "no_products": "एतय एखन कोनो सामान नहि अछि",
-
   "b2b_title": "थोक खरीदार",
   "storefront_title": "अहाँक ऑनलाइन दोकानक लिंक",
   "share_whatsapp": "WhatsApp पर पठाउ",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC राष्ट्रीय खरीदार नेटवर्क",
   "buyer_gem": "सरकारी कार्यालय आ PSU उपहार",
   "buyer_wholesale": "सत्यापित खुदरा थोक व्यापारी",
-
   "orders_title": "ऑर्डर आ इंडिया पोस्ट",
   "capture_gps": "हमर स्थान लिअ",
   "gps_none": "स्थान एखन नहि लेल गेल",
@@ -158,5 +147,31 @@
   "total": "कुल",
   "deliver_to": "पठेबाक पता",
   "status_ready": "पठेबाक लेल तैयार",
-  "status_dispatched": "इंडिया पोस्ट सँ पठाओल गेल"
+  "status_dispatched": "इंडिया पोस्ट सँ पठाओल गेल",
+  "tab_login": "लॉग इन",
+  "tab_signup": "नव खाता",
+  "login_sub": "अपन मोबाइल नंबर आ पासवर्ड सँ लॉग इन करू",
+  "login_btn": "लॉग इन",
+  "password_label": "पासवर्ड",
+  "password_hint": "कम सँ कम 8 अक्षर आ अंक, जेना clay2026pot",
+  "password_invalid": "पासवर्ड मे कम सँ कम 8 अक्षर, अक्षर आ अंक दुनू चाही",
+  "password_show": "पासवर्ड देखाउ",
+  "create_account": "हमर खाता बनाउ",
+  "account_created": "अहाँक खाता तैयार अछि",
+  "welcome_back": "फेर सँ स्वागत अछि, {name}",
+  "account_exists": "एहि नंबरक खाता पहिने सँ अछि। लॉग इन करू।",
+  "login_failed": "मोबाइल नंबर वा पासवर्ड गलत अछि",
+  "account_blocked": "ई खाता बंद अछि। SAHAJ सहायता सँ संपर्क करू।",
+  "too_many_attempts": "बहुत बेर कोशिश भेल। किछु मिनट रुकू।",
+  "auth_offline": "इंटरनेट नहि अछि। फेर कोशिश करू।",
+  "no_auth_server": "एहि सर्वर पर लॉग इन नहि अछि। नव खाता चुनू।",
+  "forgot_password": "पासवर्ड बिसरि गेलहुँ?",
+  "forgot_password_help": "पासवर्ड बदलबाक लेल अपन SAHAJ सहायक वा एडमिन सँ कहू।",
+  "status_waiting": "जाँच बाँकी",
+  "status_rejected": "स्वीकार नहि",
+  "rejected_reason": "स्वीकार नहि: {reason}। बदलि कऽ फेर पठाउ।",
+  "waiting_btn": "पठाओल गेल – जाँच बाँकी",
+  "send_again_btn": "जाँचक लेल फेर पठाउ",
+  "sent_for_check_msg": "पठाओल गेल। SAHAJ जाँच करत, तखन बिक्री शुरू होएत।",
+  "approve_failed": "पठा नहि सकलहुँ। इंटरनेट देखि कऽ फेर कोशिश करू।"
 }

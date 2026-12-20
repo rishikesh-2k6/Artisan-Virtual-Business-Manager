@@ -13,12 +13,10 @@
   "server_online": "ਜੁੜਿਆ ਹੋਇਆ",
   "offline_mode": "ਆਫ਼ਲਾਈਨ ਮੋਡ",
   "server_url": "ਸਰਵਰ ਪਤਾ",
-
   "choose_lang_title": "ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ",
   "choose_lang_sub": "22 ਭਾਰਤੀ ਭਾਸ਼ਾਵਾਂ + ਅੰਗਰੇਜ਼ੀ (ਭਾਸ਼ਿਣੀ)",
   "search_lang": "ਭਾਸ਼ਾ ਲੱਭੋ",
   "lang_selected": "ਤੁਸੀਂ {lang} ਚੁਣੀ",
-
   "trust_title": "ਕਾਰੀਗਰ ਪੁਸ਼ਟੀ",
   "trust_sub": "ਤੁਸੀਂ ਰਜਿਸਟਰਡ ਕਾਰੀਗਰ ਹੋ, ਇਸ ਦੀ ਇੱਕ ਵਾਰ ਜਾਂਚ",
   "qr_badge": "ਸਰਕਾਰ ਵੱਲੋਂ ਭਰੋਸੇਯੋਗ • ONDC ਲਈ ਤਿਆਰ",
@@ -39,14 +37,12 @@
   "otp_invalid": "ਗਲਤ OTP",
   "verify_enter": "ਪੁਸ਼ਟੀ ਕਰੋ ਅਤੇ ਅੰਦਰ ਜਾਓ",
   "verified_once": "ਪੁਸ਼ਟੀ ਹੋ ਗਈ। ਹੁਣ ਮੁੜ ਲੌਗ ਇਨ ਨਹੀਂ ਕਰਨਾ ਪਵੇਗਾ।",
-
   "occ_weaver": "ਹੱਥ-ਖੱਡੀ ਜੁਲਾਹਾ",
   "occ_potter": "ਘੁਮਿਆਰ",
   "occ_wood": "ਲੱਕੜ ਅਤੇ ਬਾਂਸ ਦਾ ਕੰਮ",
   "occ_embroidery": "ਕਢਾਈ ਅਤੇ ਕੱਪੜਾ",
   "occ_metal": "ਧਾਤ ਅਤੇ ਗਹਿਣਿਆਂ ਦਾ ਕੰਮ",
   "occ_painter": "ਲੋਕ ਚਿੱਤਰਕਾਰੀ",
-
   "hello": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, {name}",
   "home_title": "ਮੁੱਖ ਪੰਨਾ",
   "home_subtitle": "ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਵੱਡੇ ਡੱਬੇ 'ਤੇ ਟੈਪ ਕਰੋ",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "ਆਰਡਰ ਅਤੇ ਡਾਕ",
   "p4_sub": "ਟਿਕਾਣਾ + ਫ਼ੋਟੋ + ਇੰਡੀਆ ਪੋਸਟ",
-
   "cat_all": "ਸਾਰੇ",
   "cat_textiles": "ਹੱਥ-ਖੱਡੀ ਅਤੇ ਕੱਪੜਾ",
   "cat_pottery": "ਮਿੱਟੀ ਦੇ ਭਾਂਡੇ ਅਤੇ ਟੈਰਾਕੋਟਾ",
@@ -66,7 +61,6 @@
   "cat_bamboo": "ਬਾਂਸ ਅਤੇ ਬੈਂਤ",
   "cat_jewelry": "ਗਹਿਣੇ ਅਤੇ ਧਾਤ",
   "cat_painting": "ਚਿੱਤਰ ਅਤੇ ਲੋਕ ਕਲਾ",
-
   "upload_title": "ਨਵਾਂ ਸਮਾਨ",
   "step_count": "ਕਦਮ {n} / 3",
   "step_photos": "ਫ਼ੋਟੋਆਂ ਖਿੱਚੋ",
@@ -95,7 +89,6 @@
   "before": "ਪਹਿਲਾਂ",
   "after": "ਬਾਅਦ ਵਿੱਚ",
   "choose_category": "ਇਹ ਕਿਸ ਤਰ੍ਹਾਂ ਦਾ ਸਮਾਨ ਹੈ?",
-
   "bot_intro": "ਮੈਂ ਕੁਝ ਸਵਾਲ ਪੁੱਛਾਂਗਾ। ਮਾਈਕ ਦਬਾ ਕੇ ਜਵਾਬ ਦਿਓ।",
   "bot_q_describe": "ਇਸ ਸਮਾਨ ਬਾਰੇ ਦੱਸੋ।",
   "bot_q_material": "ਇਹ ਕਿਸ ਚੀਜ਼ ਤੋਂ ਬਣਿਆ ਹੈ?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "ਮਾਈਕ ਉਪਲਬਧ ਨਹੀਂ। ਜਵਾਬ ਲਿਖੋ।",
   "generate_listing": "ਮੇਰੇ ਸਮਾਨ ਦੀ ਸੂਚੀ ਬਣਾਓ",
   "generating": "AI ਤੁਹਾਡੀ ਸੂਚੀ ਲਿਖ ਰਿਹਾ ਹੈ…",
-
   "review_title": "ਜਾਂਚੋ ਅਤੇ ਮਨਜ਼ੂਰ ਕਰੋ",
   "price_range": "ਸੁਝਾਈ ਕੀਮਤ",
   "price_min": "ਸਭ ਤੋਂ ਘੱਟ",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}। ਸੁਝਾਈ ਕੀਮਤ {price} ਰੁਪਏ। ਮਨਜ਼ੂਰ ਕਰਨ ਲਈ ਹਰਾ ਬਟਨ ਦਬਾਓ।",
   "status_draft": "ਡਰਾਫ਼ਟ",
   "status_approved": "ਵਿਕਰੀ 'ਤੇ",
-
   "catalog_title": "ਮੇਰਾ ਸਮਾਨ",
   "no_products": "ਇੱਥੇ ਅਜੇ ਕੋਈ ਸਮਾਨ ਨਹੀਂ",
-
   "b2b_title": "ਥੋਕ ਖਰੀਦਦਾਰ",
   "storefront_title": "ਤੁਹਾਡੀ ਔਨਲਾਈਨ ਦੁਕਾਨ ਦਾ ਲਿੰਕ",
   "share_whatsapp": "WhatsApp 'ਤੇ ਭੇਜੋ",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC ਰਾਸ਼ਟਰੀ ਖਰੀਦਦਾਰ ਨੈੱਟਵਰਕ",
   "buyer_gem": "ਸਰਕਾਰੀ ਦਫ਼ਤਰ ਅਤੇ PSU ਤੋਹਫ਼ੇ",
   "buyer_wholesale": "ਪੁਸ਼ਟੀਸ਼ੁਦਾ ਪ੍ਰਚੂਨ ਥੋਕ ਵਪਾਰੀ",
-
   "orders_title": "ਆਰਡਰ ਅਤੇ ਇੰਡੀਆ ਪੋਸਟ",
   "capture_gps": "ਮੇਰਾ ਟਿਕਾਣਾ ਲਓ",
   "gps_none": "ਟਿਕਾਣਾ ਅਜੇ ਨਹੀਂ ਲਿਆ",
@@ -158,5 +147,31 @@
   "total": "ਕੁੱਲ",
   "deliver_to": "ਭੇਜਣ ਦਾ ਪਤਾ",
   "status_ready": "ਭੇਜਣ ਲਈ ਤਿਆਰ",
-  "status_dispatched": "ਇੰਡੀਆ ਪੋਸਟ ਰਾਹੀਂ ਭੇਜਿਆ"
+  "status_dispatched": "ਇੰਡੀਆ ਪੋਸਟ ਰਾਹੀਂ ਭੇਜਿਆ",
+  "tab_login": "ਲੌਗ ਇਨ",
+  "tab_signup": "ਨਵਾਂ ਖਾਤਾ",
+  "login_sub": "ਆਪਣੇ ਮੋਬਾਈਲ ਨੰਬਰ ਅਤੇ ਪਾਸਵਰਡ ਨਾਲ ਲੌਗ ਇਨ ਕਰੋ",
+  "login_btn": "ਲੌਗ ਇਨ",
+  "password_label": "ਪਾਸਵਰਡ",
+  "password_hint": "ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰ ਅਤੇ ਅੰਕ, ਜਿਵੇਂ clay2026pot",
+  "password_invalid": "ਪਾਸਵਰਡ ਵਿੱਚ ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰ, ਅੱਖਰ ਅਤੇ ਅੰਕ ਦੋਵੇਂ ਚਾਹੀਦੇ ਹਨ",
+  "password_show": "ਪਾਸਵਰਡ ਦਿਖਾਓ",
+  "create_account": "ਮੇਰਾ ਖਾਤਾ ਬਣਾਓ",
+  "account_created": "ਤੁਹਾਡਾ ਖਾਤਾ ਤਿਆਰ ਹੈ",
+  "welcome_back": "ਫਿਰ ਜੀ ਆਇਆਂ ਨੂੰ, {name}",
+  "account_exists": "ਇਸ ਨੰਬਰ ਦਾ ਖਾਤਾ ਪਹਿਲਾਂ ਹੀ ਹੈ। ਲੌਗ ਇਨ ਕਰੋ।",
+  "login_failed": "ਮੋਬਾਈਲ ਨੰਬਰ ਜਾਂ ਪਾਸਵਰਡ ਗਲਤ ਹੈ",
+  "account_blocked": "ਇਹ ਖਾਤਾ ਬੰਦ ਹੈ। SAHAJ ਸਹਾਇਤਾ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।",
+  "too_many_attempts": "ਬਹੁਤ ਵਾਰ ਕੋਸ਼ਿਸ਼ ਹੋਈ। ਕੁਝ ਮਿੰਟ ਉਡੀਕ ਕਰੋ।",
+  "auth_offline": "ਇੰਟਰਨੈੱਟ ਨਹੀਂ ਹੈ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  "no_auth_server": "ਇਸ ਸਰਵਰ 'ਤੇ ਲੌਗ ਇਨ ਨਹੀਂ। ਨਵਾਂ ਖਾਤਾ ਚੁਣੋ।",
+  "forgot_password": "ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ?",
+  "forgot_password_help": "ਪਾਸਵਰਡ ਬਦਲਣ ਲਈ ਆਪਣੇ SAHAJ ਸਹਾਇਕ ਜਾਂ ਐਡਮਿਨ ਨੂੰ ਕਹੋ।",
+  "status_waiting": "ਜਾਂਚ ਬਾਕੀ",
+  "status_rejected": "ਮਨਜ਼ੂਰ ਨਹੀਂ",
+  "rejected_reason": "ਮਨਜ਼ੂਰ ਨਹੀਂ: {reason}। ਬਦਲ ਕੇ ਫਿਰ ਭੇਜੋ।",
+  "waiting_btn": "ਭੇਜਿਆ – ਜਾਂਚ ਬਾਕੀ",
+  "send_again_btn": "ਜਾਂਚ ਲਈ ਫਿਰ ਭੇਜੋ",
+  "sent_for_check_msg": "ਭੇਜ ਦਿੱਤਾ। SAHAJ ਜਾਂਚ ਕਰੇਗਾ, ਫਿਰ ਵਿਕਰੀ ਸ਼ੁਰੂ ਹੋਵੇਗੀ।",
+  "approve_failed": "ਭੇਜ ਨਹੀਂ ਸਕੇ। ਇੰਟਰਨੈੱਟ ਵੇਖ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
 }

@@ -13,12 +13,10 @@
   "server_online": "जोड़ाव मेनाक'",
   "offline_mode": "अफलाइन मोड",
   "server_url": "सारभार ठिकाना",
-
   "choose_lang_title": "आमाक' पारसी बाछाव मे",
   "choose_lang_sub": "22 भारोत पारसी + इंगरेजी (भाषिणी)",
   "search_lang": "पारसी पानते मे",
   "lang_selected": "आम {lang} बाछाव केदा",
-
   "trust_title": "कारीगर जाँच",
   "trust_sub": "आम रेजिस्टार कारीगर काना, नोवा मित् डाँव जाँच",
   "qr_badge": "सरकार बिसवास • ONDC लागित् तेयार",
@@ -39,14 +37,12 @@
   "otp_invalid": "भुल OTP",
   "verify_enter": "जाँच काते भितार बोलोक' मे",
   "verified_once": "जाँच हुयेना। दोहड़ा लॉग इन बाङ लागाव।",
-
   "occ_weaver": "हाथ ताँत तेञ्ञ",
   "occ_potter": "कुमहार",
   "occ_wood": "दारे आर माताक' कामी",
   "occ_embroidery": "कोढ़ाइ आर किचरिच",
   "occ_metal": "धातु आर गोहना कामी",
   "occ_painter": "होड़ चित्र कामी",
-
   "hello": "जोहार, {name}",
   "home_title": "मुल साहटा",
   "home_subtitle": "एहोप लागित् माराङ बाकसो रे टिप मे",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "ओरडार आर डाक",
   "p4_sub": "ठाँव + फोटो + इंडिया पोस्ट",
-
   "cat_all": "जोतो",
   "cat_textiles": "हाथ ताँत आर किचरिच",
   "cat_pottery": "हासा हाँड़ी आर टेराकोटा",
@@ -66,7 +61,6 @@
   "cat_bamboo": "माताक' आर बेत",
   "cat_jewelry": "गोहना आर धातु",
   "cat_painting": "चित्र आर होड़ कला",
-
   "upload_title": "नावा जिनिस",
   "step_count": "धाप {n} / 3",
   "step_photos": "फोटो इदि मे",
@@ -95,7 +89,6 @@
   "before": "लाहा",
   "after": "तायोम",
   "choose_category": "नोवा चेत् लेकान जिनिस?",
-
   "bot_intro": "इञ कातेच कुकली कुली आ। माइक टिप काते रुवाड़ एम मे।",
   "bot_q_describe": "नोवा जिनिस बाबत रोड़ मे।",
   "bot_q_material": "नोवा चेत् ते बेनाव आकान?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "माइक बाङ मेनाक'। रुवाड़ ओल मे।",
   "generate_listing": "इञाक' जिनिस तालिका बेनाव मे",
   "generating": "AI आमाक' तालिका ओल काना…",
-
   "review_title": "जाँच काते मानाव मे",
   "price_range": "सलाह गोनोङ",
   "price_min": "जोतो खोन कम",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}। सलाह गोनोङ {price} टाका। मानाव लागित् हारियार बटन टिप मे।",
   "status_draft": "खसड़ा",
   "status_approved": "आकिरिञ रे",
-
   "catalog_title": "इञाक' जिनिस",
   "no_products": "नोंडे नित् हाबिज जिनिस बाङ",
-
   "b2b_title": "माराङ कीरीञ होड़",
   "storefront_title": "आमाक' अनलाइन दोकान लिंक",
   "share_whatsapp": "WhatsApp रे कुल मे",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC देस कीरीञ नेटवर्क",
   "buyer_gem": "सरकारी अफिस आर PSU दान",
   "buyer_wholesale": "जाँच आकान खुदरा माराङ बेपारी",
-
   "orders_title": "ओरडार आर इंडिया पोस्ट",
   "capture_gps": "इञाक' ठाँव इदि मे",
   "gps_none": "ठाँव नित् हाबिज बाङ इदि आकान",
@@ -158,5 +147,31 @@
   "total": "जोतो",
   "deliver_to": "कुल ठिकाना",
   "status_ready": "कुल लागित् तेयार",
-  "status_dispatched": "इंडिया पोस्ट ते कुल एना"
+  "status_dispatched": "इंडिया पोस्ट ते कुल एना",
+  "tab_login": "लॉग इन",
+  "tab_signup": "नावा खाता",
+  "login_sub": "आमाक् मोबाइल नम्बर आर पासवर्ड ते लॉग इन मे",
+  "login_btn": "लॉग इन",
+  "password_label": "पासवर्ड",
+  "password_hint": "कम से कम 8 आखोर आर लेखा, जेमोन clay2026pot",
+  "password_invalid": "पासवर्ड रे कम से कम 8 आखोर, आखोर आर लेखा बारिया गे लागाक् आ",
+  "password_show": "पासवर्ड उदुक् मे",
+  "create_account": "इञाक् खाता बेनाव मे",
+  "account_created": "आमाक् खाता तियार गेया",
+  "welcome_back": "दोहड़ा जोहार, {name}",
+  "account_exists": "नोवा नम्बर रेयाक् खाता मेनाक् गेया। लॉग इन मे।",
+  "login_failed": "मोबाइल नम्बर से पासवर्ड भुल गेया",
+  "account_blocked": "नोवा खाता बन्द गेया। SAHAJ गोड़ो ठेन मेनमे।",
+  "too_many_attempts": "आडी डाड़ा कोशिश होयेना। थोड़ा मिनट तांगी मे।",
+  "auth_offline": "इन्टरनेट बानुक्। दोहड़ा कोशिश मे।",
+  "no_auth_server": "नोवा सर्वर रे लॉग इन बानुक्। नावा खाता बाछाव मे।",
+  "forgot_password": "पासवर्ड हिड़िञ एना?",
+  "forgot_password_help": "पासवर्ड बोदोल लागित् आमाक् SAHAJ गोड़ोयिच् से एडमिन ठेन मेनमे।",
+  "status_waiting": "जांच बाकी",
+  "status_rejected": "बाय मानाव एना",
+  "rejected_reason": "बाय मानाव एना: {reason}। बोदोल काते दोहड़ा कुल मे।",
+  "waiting_btn": "कुल एना – जांच बाकी",
+  "send_again_btn": "जांच लागित् दोहड़ा कुल मे",
+  "sent_for_check_msg": "कुल एना। SAHAJ जांच तायोम आकरिन एहोप् होयोक् आ।",
+  "approve_failed": "कुल बाय दाड़ेयाना। इन्टरनेट ञेल काते दोहड़ा कोशिश मे।"
 }

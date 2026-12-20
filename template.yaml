@@ -197,15 +197,22 @@ Resources:
     Properties:
       CorsConfiguration:
         AllowOrigins: ["*"]
-        AllowHeaders: [content-type, x-artisan-phone, authorization]
+        AllowHeaders: [content-type, authorization]
         AllowMethods: [GET, POST, OPTIONS]
         MaxAge: 600
       DefaultRouteSettings:
         ThrottlingBurstLimit: 50
         ThrottlingRateLimit: 20
       Auth:
-        # Only the /admin/* routes use this; app and storefront routes stay open (test mode).
+        # ArtisanCognito: every app route except /health, /storefront and /auth/*.
+        # AdminCognito: the /admin/* routes (admin portal).
         Authorizers:
+          ArtisanCognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${ArtisanUserPool}
+              audience:
+                - !Ref ArtisanUserPoolClient
           AdminCognito:
             IdentitySource: $request.header.Authorization
             JwtConfiguration:
@@ -229,6 +236,9 @@ Resources:
           READBACK_FUNCTION_NAME: !Ref AudioReadbackFunction
           SARVAM_KEY_PARAM: !Sub /${SarvamKeyParameterName}
           REQUIRE_ADMIN_VERIFICATION: "true"
+          ARTISAN_AUTH: cognito
+          ARTISAN_USER_POOL_ID: !Ref ArtisanUserPool
+          ARTISAN_USER_POOL_CLIENT_ID: !Ref ArtisanUserPoolClient
       Policies:
         - S3CrudPolicy:
             BucketName: !Ref MediaBucket
@@ -248,40 +258,64 @@ Resources:
             - Effect: Allow
               Action: polly:SynthesizeSpeech
               Resource: "*"
+            - Effect: Allow   # artisan accounts: created and managed by this API only
+              Action:
+                - cognito-idp:AdminCreateUser
+                - cognito-idp:AdminSetUserPassword
+                - cognito-idp:AdminDeleteUser
+                - cognito-idp:AdminEnableUser
+                - cognito-idp:AdminDisableUser
+                - cognito-idp:AdminUserGlobalSignOut
+              Resource: !GetAtt ArtisanUserPool.Arn
       Events:
         Health:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /health}
         Transcribe:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /transcribe}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /transcribe, Auth: {Authorizer: ArtisanCognito}}
         Speak:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /speak}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /speak, Auth: {Authorizer: ArtisanCognito}}
         Presign:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /presign}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /presign, Auth: {Authorizer: ArtisanCognito}}
         EnhanceImage:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /enhance-image}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /enhance-image, Auth: {Authorizer: ArtisanCognito}}
         Process:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /process}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /process, Auth: {Authorizer: ArtisanCognito}}
         ListListings:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /listings}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /listings, Auth: {Authorizer: ArtisanCognito}}
         ApproveListing:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: "/listings/{id}/approve"}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: "/listings/{id, Auth: {Authorizer: ArtisanCognito}}/approve"}
         Storefront:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /storefront}
         ListOrders:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /orders}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /orders, Auth: {Authorizer: ArtisanCognito}}
         DispatchOrder:
           Type: HttpApi
-          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: "/orders/{id}/dispatch"}
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: "/orders/{id, Auth: {Authorizer: ArtisanCognito}}/dispatch"}
+        Signup:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /auth/signup}
+        Login:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /auth/login}
+        RefreshLogin:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /auth/refresh}
+        GetProfile:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /profile, Auth: {Authorizer: ArtisanCognito}}
+        UpdateProfile:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /profile, Auth: {Authorizer: ArtisanCognito}}
         AdminStats:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /admin/stats, Auth: {Authorizer: AdminCognito}}
@@ -306,6 +340,12 @@ Resources:
         AdminArtisans:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /admin/artisans, Auth: {Authorizer: AdminCognito}}
+        AdminArtisanDetail:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /admin/artisan, Auth: {Authorizer: AdminCognito}}
+        AdminArtisanStatus:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /admin/artisans/status, Auth: {Authorizer: AdminCognito}}
 
   # ------------------------------------------------------------------ storefront + APK (CloudFront)
   # ------------------------------------------------------------ admin portal
@@ -343,6 +383,39 @@ Resources:
       IdTokenValidity: 1
       AccessTokenValidity: 1
       RefreshTokenValidity: 1
+      TokenValidityUnits: {IdToken: hours, AccessToken: hours, RefreshToken: days}
+
+  # Artisan accounts. Username = mobile number (+91...). Created only by the API
+  # (POST /auth/signup), so there is no public Cognito sign-up and no SMS/email cost.
+  ArtisanUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub ${AWS::StackName}-artisans
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: false
+          RequireUppercase: false
+          RequireNumbers: true
+          RequireSymbols: false
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - {Name: admin_only, Priority: 1}
+
+  ArtisanUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref ArtisanUserPool
+      ClientName: sahaj-android-app
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      IdTokenValidity: 1
+      AccessTokenValidity: 1
+      RefreshTokenValidity: 30
       TokenValidityUnits: {IdToken: hours, AccessToken: hours, RefreshToken: days}
 
   AdminGroup:
@@ -464,6 +537,8 @@ Resources:
               Address: !Ref BudgetEmail
 
 Outputs:
+  ArtisanUserPoolId:
+    Value: !Ref ArtisanUserPool
   ApiUrl:
     Description: Put this in the app (Server address) - deploy.ps1 bakes it into the APK
     Value: !Sub https://${ArtisanHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}

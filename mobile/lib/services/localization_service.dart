@@ -178,6 +178,25 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Profile returned by the server after sign-up or login (see backend artisan_auth.py).
+  Future<void> saveServerProfile(Map<String, dynamic> p) async {
+    final last4 = (p['aadhaarLast4'] ?? '').toString();
+    _profile = {
+      'name': (p['name'] ?? '').toString(),
+      'phone': (p['phone'] ?? '').toString(),
+      'aadhaarMasked': last4.isEmpty ? '' : 'XXXX XXXX $last4',
+      'occupationKey': (p['craft'] ?? 'occ_weaver').toString(),
+      'artisanId': '',
+      'verifiedAt': (p['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
+      'serverAccount': true,
+    };
+    await _prefs?.setString(_kProfile, jsonEncode(_profile));
+    notifyListeners();
+  }
+
+  /// True when this profile came from a server account (not the laptop test mode).
+  bool get hasServerAccount => _profile?['serverAccount'] == true;
+
   Future<void> logout() async {
     _profile = null;
     await _prefs?.remove(_kProfile);

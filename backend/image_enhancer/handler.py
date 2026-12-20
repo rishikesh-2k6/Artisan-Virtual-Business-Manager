@@ -16,7 +16,7 @@ from typing import Any
 
 import boto3
 import numpy as np
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 logger = logging.getLogger(__name__)
 logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
@@ -80,10 +80,10 @@ def assess_image_quality(image: Image.Image) -> dict[str, Any]:
     }
 
 
-MAX_CONTRAST_GAIN = 1.6
+MAX_CONTRAST_GAIN = 1.35
 
 
-def _gentle_contrast_stretch(rgb: Image.Image) -> Image.Image:
+def _gentle_contrast_stretch(rgb: Image.Image, subject: np.ndarray | None = None) -> Image.Image:
     """Stretch brightness using the 1st-99th luminance percentiles, same gain on every channel.
 
     ImageOps.autocontrast stretches each channel separately (grey walls turn cyan) and has no
@@ -91,20 +91,31 @@ def _gentle_contrast_stretch(rgb: Image.Image) -> Image.Image:
     """
     arr = np.asarray(rgb, dtype=np.float32)
     lum = arr @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
-    lo, hi = np.percentile(lum, [1, 99])
+    sample = lum[subject] if subject is not None and subject.any() else lum
+    lo, hi = np.percentile(sample, [1, 99])
     if hi - lo < 1:
         return rgb
     gain = min(MAX_CONTRAST_GAIN, 255.0 / (hi - lo))
-    mid = (lo + hi) / 2.0
-    new_lum = (lum - mid) * gain + 127.5
+    # Pivot on the photo's own average brightness: stretching around mid-grey (127.5)
+    # darkened products shot against light walls.
+    mean = float(sample.mean())
+    new_lum = (lum - mean) * gain + mean
     out = arr + (new_lum - lum)[..., None]  # same shift on R, G, B keeps the product's true colour
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
 
 
-def _auto_enhance_lighting(image: Image.Image) -> Image.Image:
-    """Apply gentle auto-contrast, brightness normalization, and subtle sharpness."""
+def _auto_enhance_lighting(image: Image.Image, alpha: Image.Image | None = None) -> Image.Image:
+    """Apply gentle auto-contrast, brightness normalization, and subtle sharpness.
+
+    With [alpha] (the cut-out), light is measured on the product only, so a bright wall
+    or cloth around it no longer makes a dark product darker.
+    """
     rgb = image.convert("RGB")
-    gray_mean = float(np.mean(np.asarray(rgb.convert("L"), dtype=np.float32)))
+    gray = np.asarray(rgb.convert("L"), dtype=np.float32)
+    subject = np.asarray(alpha, dtype=np.uint8) > 128 if alpha is not None else None
+    if subject is not None and subject.mean() < 0.01:
+        subject = None
+    gray_mean = float(gray[subject].mean() if subject is not None else gray.mean())
 
     if gray_mean < 95:
         factor = min(1.38, 115.0 / max(gray_mean, 30.0))
@@ -112,27 +123,99 @@ def _auto_enhance_lighting(image: Image.Image) -> Image.Image:
     elif gray_mean > 205:
         rgb = ImageEnhance.Brightness(rgb).enhance(0.9)
 
-    rgb = _gentle_contrast_stretch(rgb)
+    rgb = _gentle_contrast_stretch(rgb, subject)
     rgb = ImageEnhance.Color(rgb).enhance(1.06)
     rgb = ImageEnhance.Sharpness(rgb).enhance(1.15)
     return rgb
 
 
+WORK_SIZE = 384          # mask is computed on a small copy, then scaled up
+MIN_SUBJECT_SHARE = 0.03  # a cut-out smaller than this, or larger than MAX, is not trusted
+MAX_SUBJECT_SHARE = 0.92
+
+
+def _features(arr: np.ndarray) -> np.ndarray:
+    """Per-pixel colour features: chroma weighted over brightness, so a soft shadow on the
+    wall (same colour, darker) still counts as background."""
+    total = arr.sum(axis=-1, keepdims=True) + 1.0
+    chroma = arr[..., :2] / total * 3.0 * 255.0          # r, g share of brightness
+    lum = (arr @ np.array([0.299, 0.587, 0.114], dtype=np.float32))[..., None]
+    return np.concatenate([chroma * 1.0, lum * 0.45], axis=-1)
+
+
+def _plain_background_mask(image: Image.Image) -> Image.Image | None:
+    """Cut out a product photographed against a plain background (wall, cloth, floor).
+
+    The background colours are learnt from the photo's outer border; pixels close to
+    them AND connected to the border are background, so similar colours inside the
+    product are kept. Returns an 'L' mask (255 = product) at full size, or None when the
+    result is not trustworthy (busy background, product touching every edge).
+    """
+    rgb = image.convert("RGB")
+    small = rgb.copy()
+    small.thumbnail((WORK_SIZE, WORK_SIZE), Image.Resampling.BILINEAR)
+    small = small.filter(ImageFilter.MedianFilter(3))
+    arr = np.asarray(small, dtype=np.float32)
+    h, w = arr.shape[:2]
+    feats = _features(arr)
+
+    ring = max(2, int(min(h, w) * 0.04))
+    border = np.concatenate([feats[:ring].reshape(-1, 3), feats[-ring:].reshape(-1, 3),
+                             feats[:, :ring].reshape(-1, 3), feats[:, -ring:].reshape(-1, 3)])
+    # A few representative background colours (simple k-means) handle uneven light.
+    rng = np.random.default_rng(7)
+    centres = border[rng.choice(len(border), size=min(6, len(border)), replace=False)]
+    for _ in range(8):
+        d = ((border[:, None, :] - centres[None]) ** 2).sum(-1)
+        nearest = d.argmin(1)
+        for k in range(len(centres)):
+            members = border[nearest == k]
+            if len(members):
+                centres[k] = members.mean(0)
+    border_dist = np.sqrt(((border[:, None, :] - centres[None]) ** 2).sum(-1).min(1))
+    threshold = max(14.0, float(np.percentile(border_dist, 97)) * 1.6)
+
+    dist = np.sqrt(((feats[..., None, :] - centres[None, None]) ** 2).sum(-1).min(-1))
+    candidate = np.where(dist < threshold, 255, 0).astype(np.uint8)
+
+    # Background = candidate pixels connected to the edge (flood fill from a 1px frame).
+    framed = Image.new("L", (w + 2, h + 2), 255)
+    framed.paste(Image.fromarray(candidate, "L"), (1, 1))
+    ImageDraw.floodfill(framed, (0, 0), 128)
+    connected = np.asarray(framed, dtype=np.uint8)[1:-1, 1:-1] == 128
+    subject = np.where(connected, 0, 255).astype(np.uint8)
+
+    # Open (drop specks of noise), then close (fill small gaps along the edge).
+    mask = Image.fromarray(subject, "L").filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    mask = mask.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
+    share = float(np.asarray(mask, dtype=np.float32).mean() / 255.0)
+    if not (MIN_SUBJECT_SHARE <= share <= MAX_SUBJECT_SHARE):
+        logger.info("Plain-background cut-out not trusted (subject share %.2f).", share)
+        return None
+    return mask.resize(rgb.size, Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(1.2))
+
+
 def _remove_background_with_fallback(image: Image.Image) -> tuple[Image.Image, str]:
-    """Remove background via rembg; fall back to Pillow center crop on failure."""
+    """Cut the product out: rembg when installed (container image), otherwise the
+    plain-background cut-out. If neither is reliable, keep the whole photo."""
     try:
         from rembg import remove
 
         session = _get_rembg_session()
         rgba = remove(image.convert("RGBA"), session=session)
         return rgba, "rembg_u2netp"
-    except Exception as exc:
-        logger.warning("rembg failed or unavailable (%s); using Pillow auto-crop fallback.", exc)
-        # Safe fallback: trim outer 6% edge margin and keep opaque RGBA
-        w, h = image.size
-        crop_box = (int(w * 0.06), int(h * 0.06), int(w * 0.94), int(h * 0.94))
-        cropped = image.crop(crop_box).convert("RGBA")
-        return cropped, "pillow_fallback"
+    except Exception as exc:  # zip Lambda has no rembg: expected
+        logger.info("rembg unavailable (%s); using plain-background cut-out.", type(exc).__name__)
+    try:
+        mask = _plain_background_mask(image)
+    except Exception:  # never fail the listing because of the cut-out
+        logger.exception("Plain-background cut-out failed.")
+        mask = None
+    if mask is not None:
+        rgba = image.convert("RGBA")
+        rgba.putalpha(mask)
+        return rgba, "plain_background_cutout"
+    return image.convert("RGBA"), "no_cutout"
 
 
 def _place_on_white_studio_canvas(foreground_rgba: Image.Image) -> Image.Image:
@@ -145,6 +228,11 @@ def _place_on_white_studio_canvas(foreground_rgba: Image.Image) -> Image.Image:
     subject.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
 
     canvas = Image.new("RGB", (STUDIO_SIZE, STUDIO_SIZE), (255, 255, 255))
+    if bbox is None or alpha.getextrema()[0] == 255:
+        # Nothing was cut out: fill the square with the photo itself (centre crop) rather
+        # than shrinking the whole photo, background and all, into a box on white.
+        return ImageOps.fit(foreground_rgba.convert("RGB"), (STUDIO_SIZE, STUDIO_SIZE),
+                            Image.Resampling.LANCZOS)
     offset_x = (STUDIO_SIZE - subject.width) // 2
     offset_y = (STUDIO_SIZE - subject.height) // 2
     canvas.paste(subject.convert("RGB"), (offset_x, offset_y), subject.getchannel("A"))
@@ -155,9 +243,11 @@ def enhance_image_bytes(raw_bytes: bytes) -> tuple[bytes, dict[str, Any]]:
     """Run full enhancement pipeline on raw image bytes and return JPEG bytes + metrics."""
     original = ImageOps.exif_transpose(Image.open(io.BytesIO(raw_bytes)))
     quality = assess_image_quality(original)
-    lit = _auto_enhance_lighting(original)
-    cutout, bg_method = _remove_background_with_fallback(lit)
-    studio_img = _place_on_white_studio_canvas(cutout)
+    cutout, bg_method = _remove_background_with_fallback(original)
+    lit = _auto_enhance_lighting(cutout.convert("RGB"), cutout.getchannel("A"))
+    lit_rgba = lit.convert("RGBA")
+    lit_rgba.putalpha(cutout.getchannel("A"))
+    studio_img = _place_on_white_studio_canvas(lit_rgba)
 
     out_buf = io.BytesIO()
     studio_img.save(out_buf, format="JPEG", quality=92, optimize=True)

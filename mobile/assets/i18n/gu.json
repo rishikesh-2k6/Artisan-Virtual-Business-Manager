@@ -13,12 +13,10 @@
   "server_online": "જોડાયેલું",
   "offline_mode": "ઑફલાઇન મોડ",
   "server_url": "સર્વર સરનામું",
-
   "choose_lang_title": "તમારી ભાષા પસંદ કરો",
   "choose_lang_sub": "22 ભારતીય ભાષાઓ + અંગ્રેજી (ભાષિણી)",
   "search_lang": "ભાષા શોધો",
   "lang_selected": "તમે {lang} પસંદ કરી",
-
   "trust_title": "કારીગર ચકાસણી",
   "trust_sub": "તમે નોંધાયેલા કારીગર છો તેની એક વખતની તપાસ",
   "qr_badge": "સરકાર માન્ય • ONDC માટે તૈયાર",
@@ -39,14 +37,12 @@
   "otp_invalid": "ખોટો OTP",
   "verify_enter": "ચકાસો અને અંદર જાઓ",
   "verified_once": "ચકાસણી થઈ ગઈ. ફરી લૉગ ઇન કરવાની જરૂર નથી.",
-
   "occ_weaver": "હાથશાળ વણકર",
   "occ_potter": "કુંભાર",
   "occ_wood": "લાકડું અને વાંસ કામ",
   "occ_embroidery": "ભરતકામ અને કાપડ",
   "occ_metal": "ધાતુ અને ઘરેણાં કામ",
   "occ_painter": "લોક ચિત્રકળા",
-
   "hello": "નમસ્તે, {name}",
   "home_title": "મુખ્ય પાનું",
   "home_subtitle": "શરૂ કરવા મોટા ખાના પર ટેપ કરો",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "ઓર્ડર અને ટપાલ",
   "p4_sub": "સ્થાન + ફોટો + ઇન્ડિયા પોસ્ટ",
-
   "cat_all": "બધું",
   "cat_textiles": "હાથશાળ અને કાપડ",
   "cat_pottery": "માટીકામ અને ટેરાકોટા",
@@ -66,7 +61,6 @@
   "cat_bamboo": "વાંસ અને નેતર",
   "cat_jewelry": "ઘરેણાં અને ધાતુ",
   "cat_painting": "ચિત્રો અને લોકકળા",
-
   "upload_title": "નવી વસ્તુ",
   "step_count": "પગલું {n} / 3",
   "step_photos": "ફોટા પાડો",
@@ -95,7 +89,6 @@
   "before": "પહેલાં",
   "after": "પછી",
   "choose_category": "આ કયા પ્રકારની વસ્તુ છે?",
-
   "bot_intro": "હું થોડા પ્રશ્નો પૂછીશ. માઇક દબાવીને જવાબ આપો.",
   "bot_q_describe": "આ વસ્તુ વિશે કહો.",
   "bot_q_material": "આ શેમાંથી બનેલી છે?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "માઇક ઉપલબ્ધ નથી. જવાબ લખો.",
   "generate_listing": "મારી વસ્તુની યાદી બનાવો",
   "generating": "AI તમારી યાદી લખી રહ્યું છે…",
-
   "review_title": "તપાસો અને મંજૂર કરો",
   "price_range": "સૂચવેલી કિંમત",
   "price_min": "સૌથી ઓછી",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}. સૂચવેલી કિંમત {price} રૂપિયા. મંજૂર કરવા લીલું બટન દબાવો.",
   "status_draft": "ડ્રાફ્ટ",
   "status_approved": "વેચાણ પર",
-
   "catalog_title": "મારી વસ્તુઓ",
   "no_products": "અહીં હજી કોઈ વસ્તુ નથી",
-
   "b2b_title": "જથ્થાબંધ ખરીદદારો",
   "storefront_title": "તમારી ઑનલાઇન દુકાનની લિંક",
   "share_whatsapp": "WhatsApp પર મોકલો",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC રાષ્ટ્રીય ખરીદદાર નેટવર્ક",
   "buyer_gem": "સરકારી કચેરીઓ અને PSU ભેટ",
   "buyer_wholesale": "ચકાસાયેલા રિટેલ જથ્થાબંધ વેપારી",
-
   "orders_title": "ઓર્ડર અને ઇન્ડિયા પોસ્ટ",
   "capture_gps": "મારું સ્થાન લો",
   "gps_none": "સ્થાન હજી લીધું નથી",
@@ -158,5 +147,31 @@
   "total": "કુલ",
   "deliver_to": "મોકલવાનું સરનામું",
   "status_ready": "મોકલવા માટે તૈયાર",
-  "status_dispatched": "ઇન્ડિયા પોસ્ટથી મોકલાયું"
+  "status_dispatched": "ઇન્ડિયા પોસ્ટથી મોકલાયું",
+  "tab_login": "લૉગ ઇન",
+  "tab_signup": "નવું ખાતું",
+  "login_sub": "તમારા મોબાઇલ નંબર અને પાસવર્ડથી લૉગ ઇન કરો",
+  "login_btn": "લૉગ ઇન",
+  "password_label": "પાસવર્ડ",
+  "password_hint": "ઓછામાં ઓછા 8 અક્ષર અને અંક, જેમ કે clay2026pot",
+  "password_invalid": "પાસવર્ડમાં ઓછામાં ઓછા 8 અક્ષર, અક્ષર અને અંક બંને જોઈએ",
+  "password_show": "પાસવર્ડ બતાવો",
+  "create_account": "મારું ખાતું બનાવો",
+  "account_created": "તમારું ખાતું તૈયાર છે",
+  "welcome_back": "ફરી સ્વાગત છે, {name}",
+  "account_exists": "આ નંબરનું ખાતું પહેલેથી છે. લૉગ ઇન કરો.",
+  "login_failed": "મોબાઇલ નંબર અથવા પાસવર્ડ ખોટો છે",
+  "account_blocked": "આ ખાતું બંધ છે. SAHAJ સહાયનો સંપર્ક કરો.",
+  "too_many_attempts": "ઘણી વાર પ્રયત્ન થયો. થોડી મિનિટ રાહ જુઓ.",
+  "auth_offline": "ઇન્ટરનેટ નથી. ફરી પ્રયત્ન કરો.",
+  "no_auth_server": "આ સર્વર પર લૉગ ઇન નથી. નવું ખાતું પસંદ કરો.",
+  "forgot_password": "પાસવર્ડ ભૂલી ગયા?",
+  "forgot_password_help": "પાસવર્ડ બદલવા તમારા SAHAJ સહાયક અથવા એડમિનને કહો.",
+  "status_waiting": "તપાસ બાકી",
+  "status_rejected": "સ્વીકાર્યું નથી",
+  "rejected_reason": "સ્વીકાર્યું નથી: {reason}. બદલીને ફરી મોકલો.",
+  "waiting_btn": "મોકલ્યું – તપાસ બાકી",
+  "send_again_btn": "તપાસ માટે ફરી મોકલો",
+  "sent_for_check_msg": "મોકલ્યું. SAHAJ તપાસ કરશે, પછી વેચાણ શરૂ થશે.",
+  "approve_failed": "મોકલી શકાયું નહીં. ઇન્ટરનેટ જોઈને ફરી પ્રયત્ન કરો."
 }

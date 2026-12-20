@@ -263,9 +263,12 @@ Then delete the `artisan-deployer` IAM user and its access key. If you ran Step 
 
 ## Security notes (production next steps)
 
-- **Auth is in test mode.** The API trusts the `x-artisan-phone` header. API throttling is on (20 req/s, burst 50). For production:
-  - Add an **Amazon Cognito** user pool with phone OTP, and a JWT authorizer on the HTTP API.
-  - In India, SMS OTP through SNS needs a registered DLT sender ID and templates.
+- **Artisan login (Amazon Cognito).** Artisans sign up and log in with mobile number + password (`POST /auth/signup`, `/auth/login`, `/auth/refresh`). The `artisans` user pool has no public sign-up: accounts are created only by the API Lambda. Every app route except `/health`, `/storefront` and `/auth/*` sits behind the `ArtisanCognito` JWT authorizer, and the Lambda takes the phone from the verified token. The `x-artisan-phone` header is ignored on AWS; only the laptop server (`local_server.py`) still uses it.
+  - Tokens are kept in Android encrypted storage. ID tokens last 1 hour; refresh tokens last 30 days.
+  - Admins can **block** an artisan from the portal (Artisans → open profile → Block). This disables the Cognito user, signs them out everywhere, and the API refuses their requests at once.
+  - Forgotten password: an admin resets it in the Cognito console (`artisan-vbm-artisans` pool → user → Reset password), or with `aws cognito-idp admin-set-user-password`.
+  - **Phone OTP is in test mode** (shown on screen). Real SMS OTP through Amazon SNS in India needs a DLT-registered sender ID and templates.
+- API throttling is on (20 req/s, burst 50).
 - **Aadhaar:** only the masked number is stored. Real e-KYC needs a UIDAI-licensed / DigiLocker provider, called from a Lambda.
 - Both buckets are private; the web bucket is readable **only** through CloudFront (Origin Access Control). Media is reached only through 1-hour presigned URLs.
 - Delete the AdministratorAccess deploy user after the event, or replace it with a least-privilege CI role.

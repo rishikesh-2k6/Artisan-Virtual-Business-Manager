@@ -10,7 +10,9 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, Callable
 
-from boto3.dynamodb.conditions import Attr
+from boto3.dynamodb.conditions import Attr, Key
+
+import artisan_auth
 
 ADMIN_GROUP = "admins"
 VERIFICATION_STATES = ("PENDING", "VERIFIED", "REJECTED")
@@ -108,6 +110,17 @@ def handle_admin(
             return respond(200, _order_status(table, body, admin, to_native))
         if method == "GET" and path == "/admin/artisans":
             return respond(200, _artisans(table, to_native))
+        if method == "GET" and path == "/admin/artisan":
+            phone = str((event.get("queryStringParameters") or {}).get("phone") or "").strip()
+            return respond(200, _artisan_detail(table, phone, presign, to_native))
+        if method == "POST" and path == "/admin/artisans/status":
+            enabled = body.get("enabled")
+            if not isinstance(enabled, bool):
+                raise ValueError("enabled must be true or false.")
+            profile = artisan_auth.set_account_enabled(table, str(body.get("artisanPhone") or ""), enabled, admin)
+            return respond(200, {"profile": profile})
+    except artisan_auth.AuthError as exc:
+        return respond(exc.status, {"error": str(exc)})
     except ValueError as exc:
         return respond(400, {"error": str(exc)})
     except table.meta.client.exceptions.ConditionalCheckFailedException:
@@ -257,7 +270,14 @@ def _artisans(table: Any, to_native: Callable[[Any], Any]) -> dict[str, Any]:
         p = people.setdefault(phone, {"artisanPhone": phone, "products": 0, "verified": 0, "pending": 0,
                                       "orders": 0, "orderValueInr": 0.0, "languages": set(), "lastActive": ""})
         sk = str(x.get("SK", ""))
-        if sk.startswith("PRODUCT#"):
+        if sk == "PROFILE":
+            prof = artisan_auth.public_profile(x, phone)
+            p.update({k: prof[k] for k in ("name", "craft", "district", "state", "aadhaarLast4",
+                                           "accountStatus", "createdAt")})
+            p["hasAccount"] = True
+            if prof["language"]:
+                p["languages"].add(prof["language"])
+        elif sk.startswith("PRODUCT#"):
             p["products"] += 1
             v = _verification(x)
             p["verified"] += v == "VERIFIED"
@@ -272,7 +292,40 @@ def _artisans(table: Any, to_native: Callable[[Any], Any]) -> dict[str, Any]:
     out = []
     for p in people.values():
         p["languages"] = sorted(p["languages"])
+        p.setdefault("hasAccount", False)
+        p.setdefault("name", "")
+        p.setdefault("accountStatus", "ACTIVE" if p["hasAccount"] else "NO_ACCOUNT")
         out.append(p)
     out.sort(key=lambda p: p["lastActive"], reverse=True)
     return {"items": out, "count": len(out)}
 
+
+
+def _artisan_detail(table: Any, phone: str, presign: Callable[[str | None], str],
+                    to_native: Callable[[Any], Any]) -> dict[str, Any]:
+    """One artisan: profile, every product (with photos) and every order."""
+    if not phone:
+        raise ValueError("phone is required.")
+    items: list[dict[str, Any]] = []
+    kwargs: dict[str, Any] = {"KeyConditionExpression": Key("PK").eq(f"ARTISAN#{phone}")}
+    while True:
+        resp = table.query(**kwargs)
+        items.extend(to_native(x) for x in resp.get("Items", []))
+        if "LastEvaluatedKey" not in resp:
+            break
+        kwargs["ExclusiveStartKey"] = resp["LastEvaluatedKey"]
+    if not items:
+        raise table.meta.client.exceptions.ConditionalCheckFailedException(
+            {"Error": {"Code": "ConditionalCheckFailedException", "Message": "not found"}}, "Query")
+    profile_item = next((x for x in items if x.get("SK") == "PROFILE"), None)
+    products = [_decorate_product(x, presign) for x in items if str(x.get("SK", "")).startswith("PRODUCT#")]
+    products.sort(key=lambda x: str(x.get("createdAt") or ""), reverse=True)
+    orders = [x for x in items if str(x.get("SK", "")).startswith("ORDER#")]
+    for o in orders:
+        o["status"] = LEGACY_ORDER_STATUS.get(o.get("status"), o.get("status") or "RECEIVED")
+    orders.sort(key=lambda x: str(x.get("createdAt") or ""), reverse=True)
+    return {
+        "profile": {**artisan_auth.public_profile(profile_item, phone), "hasAccount": profile_item is not None},
+        "products": products,
+        "orders": orders,
+    }

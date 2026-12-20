@@ -1,7 +1,8 @@
-"""Stage 5 Lambda: Zero-Auth HTTP API Gateway v2 Handler for SAHAJ.
+"""SAHAJ app API (API Gateway HTTP API v2 -> this Lambda).
 
-Designed for friction-free testing and hackathon demos (no Cognito/JWT blocker).
-Uses header 'x-artisan-phone' or defaults to '+919876543210'.
+Artisan identity: on AWS (ARTISAN_AUTH=cognito) every app route is behind the Cognito
+JWT authorizer and the phone comes from the verified token (artisan_auth.py). The laptop
+server has no login, so there the phone comes from the 'x-artisan-phone' header.
 
 Environment: MEDIA_BUCKET, TABLE_NAME, STATE_MACHINE_ARN (optional), and
 ENHANCER_FUNCTION_NAME (name/ARN of the image_enhancer container Lambda, used by
@@ -25,6 +26,7 @@ from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import BotoCoreError, ClientError
 
 import admin_api
+import artisan_auth
 import sarvam_stt
 import speech_tts  # noqa: E402  (server voices for languages phones lack)
 
@@ -80,7 +82,22 @@ def _parse_body(event: dict[str, Any]) -> dict[str, Any]:
     return json.loads(raw_body)
 
 
+class NotLoggedIn(Exception):
+    """The request has no valid artisan login token."""
+
+
+def _artisan_auth_required() -> bool:
+    # On AWS every artisan route needs a Cognito token. The laptop server (local_server.py)
+    # has no Cognito, so there the phone still comes from the x-artisan-phone header.
+    return os.environ.get("ARTISAN_AUTH", "").lower() == "cognito"
+
+
 def _get_artisan_phone(event: dict[str, Any]) -> str:
+    phone = artisan_auth.artisan_phone_from_claims(event)
+    if phone:
+        return phone
+    if _artisan_auth_required():
+        raise NotLoggedIn()
     headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
     return str(headers.get("x-artisan-phone") or DEFAULT_ARTISAN_PHONE).strip()
 
@@ -414,6 +431,7 @@ def _handle_list_listings(
 
     if category_filter and category_filter != "all":
         items = [x for x in items if category_filter in str(x.get("category", "")).lower()]
+    items.sort(key=lambda x: str(x.get("createdAt") or ""), reverse=True)
 
     for item in items:
         item["studioImageUrl"] = _presign_get_url(s3_client, bucket, item.get("studioImageKey"))
@@ -433,6 +451,13 @@ def _handle_approve(
     artisan_phone = _get_artisan_phone(event)
     table = ddb.Table(table_name)
     final_price = body.get("finalPrice")
+    if final_price is not None:
+        try:
+            price = Decimal(str(final_price))
+        except Exception as exc:
+            raise ValueError("finalPrice must be a number.") from exc
+        if not price.is_finite() or not (Decimal(1) <= price <= Decimal(1_000_000)):
+            raise ValueError("finalPrice must be between 1 and 1000000 rupees.")
 
     update_expr = "SET #st = :approved, approvedAt = :ts"
     expr_vals: dict[str, Any] = {
@@ -446,16 +471,22 @@ def _handle_approve(
         expr_vals[":empty"] = ""
     if final_price is not None:
         update_expr += ", finalPrice = :fp"
-        expr_vals[":fp"] = Decimal(str(final_price))
+        expr_vals[":fp"] = price
 
-    resp = table.update_item(
-        Key={"PK": f"ARTISAN#{artisan_phone}", "SK": f"PRODUCT#{product_id}"},
-        UpdateExpression=update_expr,
-        ExpressionAttributeNames={"#st": "status"},
-        ExpressionAttributeValues=expr_vals,
-        ReturnValues="ALL_NEW",
-    )
-    return _response(200, {"status": "APPROVED", "product": resp.get("Attributes", {})})
+    try:
+        resp = table.update_item(
+            Key={"PK": f"ARTISAN#{artisan_phone}", "SK": f"PRODUCT#{product_id}"},
+            UpdateExpression=update_expr,
+            ConditionExpression="attribute_exists(PK)",  # only the artisan's own, existing product
+            ExpressionAttributeNames={"#st": "status"},
+            ExpressionAttributeValues=expr_vals,
+            ReturnValues="ALL_NEW",
+        )
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        return _response(404, {"error": "Product not found."})
+    product = _decimal_to_native(resp.get("Attributes", {}))
+    return _response(200, {"status": "APPROVED", "product": product,
+                           "verificationStatus": product.get("verificationStatus", "VERIFIED")})
 
 
 def _admin_verification_required() -> bool:
@@ -535,6 +566,34 @@ def _handle_list_orders(event: dict[str, Any], ddb: Any, table_name: str) -> dic
     return _response(200, {"items": items, "count": len(items)})
 
 
+def _handle_account(method: str, path: str, event: dict[str, Any], table: Any) -> dict[str, Any]:
+    """POST /auth/signup, /auth/login, /auth/refresh (public); GET/POST /profile (logged in)."""
+    try:
+        body = _parse_body(event) if method == "POST" else {}
+        if method == "POST" and path == "/auth/signup":
+            return _response(201, artisan_auth.signup(table, body))
+        if method == "POST" and path == "/auth/login":
+            return _response(200, artisan_auth.login(body, table))
+        if method == "POST" and path == "/auth/refresh":
+            return _response(200, artisan_auth.refresh(body))
+        if path == "/profile":
+            phone = _get_artisan_phone(event)
+            if method == "GET":
+                return _response(200, {"profile": artisan_auth.get_profile(table, phone)})
+            if method == "POST":
+                return _response(200, {"profile": artisan_auth.update_profile(table, phone, body)})
+        return _response(404, {"error": f"Route not found: {method} {path}"})
+    except artisan_auth.AuthError as exc:
+        return _response(exc.status, {"error": str(exc), "code": exc.code})
+    except NotLoggedIn:
+        return _response(401, {"error": "Please log in.", "code": "not_logged_in"})
+    except json.JSONDecodeError:
+        return _response(400, {"error": "Body must be JSON."})
+    except (ClientError, BotoCoreError):
+        logger.exception("Account request failed")
+        return _response(500, {"error": "Server error. Please try again."})
+
+
 def _handle_speak(event: dict[str, Any]) -> dict[str, Any]:
     """Text -> MP3 for app languages Android has no voice for (Polly / Sarvam)."""
     try:
@@ -579,7 +638,8 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     bucket = os.environ.get("MEDIA_BUCKET", "")
 
     if path == "/health":
-        return _response(200, {"status": "ok", "region": region, "auth": "disabled_for_testing",
+        return _response(200, {"status": "ok", "region": region,
+                               "auth": "cognito" if _artisan_auth_required() else "header",
                                "speechToText": "sarvam" if sarvam_stt.is_configured() else "device_only",
                                "serverVoices": speech_tts.supported_languages()})
 
@@ -588,8 +648,20 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     if method == "POST" and path == "/speak":
         return _handle_speak(event)
 
-    s3_client = boto3.client("s3", region_name=region)
     ddb = boto3.resource("dynamodb", region_name=region)
+    if path.startswith("/auth/"):
+        return _handle_account(method, path, event, ddb.Table(table_name))
+    # A blocked artisan's login token stays valid for up to an hour; stop them now.
+    token_phone = artisan_auth.artisan_phone_from_claims(event)
+    if token_phone and not path.startswith("/admin/"):
+        profile = ddb.Table(table_name).get_item(
+            Key=artisan_auth.profile_key(token_phone), ProjectionExpression="accountStatus").get("Item") or {}
+        if profile.get("accountStatus") == "BLOCKED":
+            return _response(401, {"error": "This account is blocked.", "code": "account_blocked"})
+    if path == "/profile":
+        return _handle_account(method, path, event, ddb.Table(table_name))
+
+    s3_client = boto3.client("s3", region_name=region)
 
     try:
         body = _parse_body(event)
@@ -617,6 +689,10 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             return _handle_dispatch_order(event, order_id, body, ddb, table_name, s3_client, bucket)
 
         return _response(404, {"error": f"Route not found: {method} {path}"})
-    except (ClientError, BotoCoreError, ValueError, json.JSONDecodeError) as exc:
+    except NotLoggedIn:
+        return _response(401, {"error": "Please log in.", "code": "not_logged_in"})
+    except (ValueError, json.JSONDecodeError) as exc:
+        return _response(400, {"error": str(exc)})
+    except (ClientError, BotoCoreError) as exc:
         logger.exception("API handler error")
-        return _response(500, {"error": str(exc)})
+        return _response(500, {"error": "Server error. Please try again."})

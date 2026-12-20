@@ -13,12 +13,10 @@
   "server_online": "जोडला",
   "offline_mode": "ऑफलायन मोड",
   "server_url": "सर्वराचो पत्तो",
-
   "choose_lang_title": "तुमची भास वेंचात",
   "choose_lang_sub": "22 भारतीय भासो + इंग्लीश (भाषिणी)",
   "search_lang": "भास सोदात",
   "lang_selected": "तुमी {lang} वेंचली",
-
   "trust_title": "कारागीर पडताळणी",
   "trust_sub": "तुमी नोंदणी जाल्ले कारागीर हांची एक फावट तपासणी",
   "qr_badge": "सरकारमान्य • ONDC खातीर तयार",
@@ -39,14 +37,12 @@
   "otp_invalid": "चुकीचो OTP",
   "verify_enter": "पडताळून भितर वचात",
   "verified_once": "पडताळणी जाली. परत लॉग इन करपाची गरज ना.",
-
   "occ_weaver": "हातमाग विणकार",
   "occ_potter": "कुंभार",
   "occ_wood": "लांकूड आनी वेळूचें काम",
   "occ_embroidery": "भरतकाम आनी कपडो",
   "occ_metal": "धातू आनी दागिन्यांचें काम",
   "occ_painter": "लोक चित्रकला",
-
   "hello": "नमस्कार, {name}",
   "home_title": "मुखेल पान",
   "home_subtitle": "सुरू करपाक व्हड कोनशाचेर टॅप करात",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "ऑर्डर आनी टपाल",
   "p4_sub": "सुवात + फोटो + इंडिया पोस्ट",
-
   "cat_all": "सगळे",
   "cat_textiles": "हातमाग आनी कपडो",
   "cat_pottery": "मातयेचीं आयदनां आनी टेराकोटा",
@@ -66,7 +61,6 @@
   "cat_bamboo": "वेळू आनी वेत",
   "cat_jewelry": "दागिने आनी धातू",
   "cat_painting": "चित्रकला आनी लोककला",
-
   "upload_title": "नवो माल",
   "step_count": "पावल {n} / 3",
   "step_photos": "फोटो काडात",
@@ -95,7 +89,6 @@
   "before": "आदीं",
   "after": "उपरांत",
   "choose_category": "हो कसलो माल?",
-
   "bot_intro": "हांव कांय प्रस्न विचारतलों. माइक दामून जाप दियात.",
   "bot_q_describe": "ह्या मालाविशीं सांगात.",
   "bot_q_material": "हो कशांतल्यान केला?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "माइक उपलब्ध ना. जाप बरयात.",
   "generate_listing": "म्हज्या मालाची वळेरी करात",
   "generating": "AI तुमची वळेरी बरयता…",
-
   "review_title": "तपासात आनी मान्य करात",
   "price_range": "सुचयल्लें मोल",
   "price_min": "सगळ्यांत उणें",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}. सुचयल्लें मोल {price} रुपया. मान्य करपाक पाचवें बटण दामात.",
   "status_draft": "मसुदो",
   "status_approved": "विक्रेक",
-
   "catalog_title": "म्हजो माल",
   "no_products": "हांगा अजून माल ना",
-
   "b2b_title": "घावूक खरेदीदार",
   "storefront_title": "तुमच्या ऑनलायन दुकानाची लिंक",
   "share_whatsapp": "WhatsApp चेर धाडात",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC राष्ट्रीय खरेदीदार नेटवर्क",
   "buyer_gem": "सरकारी कार्यालयां आनी PSU भेटवस्तू",
   "buyer_wholesale": "पडताळिल्लो किरकोळ घावूक वेपारी",
-
   "orders_title": "ऑर्डर आनी इंडिया पोस्ट",
   "capture_gps": "म्हजी सुवात घेयात",
   "gps_none": "सुवात अजून घेतल्या ना",
@@ -158,5 +147,31 @@
   "total": "एकूण",
   "deliver_to": "धाडपाचो पत्तो",
   "status_ready": "धाडपाक तयार",
-  "status_dispatched": "इंडिया पोस्टान धाडलें"
+  "status_dispatched": "इंडिया पोस्टान धाडलें",
+  "tab_login": "लॉग इन",
+  "tab_signup": "नवें खातें",
+  "login_sub": "तुमच्या मोबायल नंबर आनी पासवर्डान लॉग इन करात",
+  "login_btn": "लॉग इन",
+  "password_label": "पासवर्ड",
+  "password_hint": "उण्यांत उणें 8 अक्षरां आनी आंकडे, देखीक clay2026pot",
+  "password_invalid": "पासवर्डांत उण्यांत उणें 8 अक्षरां, अक्षरां आनी आंकडे दोनूय जाय",
+  "password_show": "पासवर्ड दाखयात",
+  "create_account": "म्हजें खातें तयार करात",
+  "account_created": "तुमचें खातें तयार आसा",
+  "welcome_back": "परत येवकार, {name}",
+  "account_exists": "ह्या नंबराचें खातें आदींच आसा. लॉग इन करात.",
+  "login_failed": "मोबायल नंबर वा पासवर्ड चुकीचो",
+  "account_blocked": "हें खातें बंद आसा. SAHAJ आदाराक संपर्क करात.",
+  "too_many_attempts": "जायते फावटीं यत्न जालो. कांय मिनटां रावात.",
+  "auth_offline": "इंटरनेट ना. परत यत्न करात.",
+  "no_auth_server": "ह्या सर्वराचेर लॉग इन ना. नवें खातें वेंचात.",
+  "forgot_password": "पासवर्ड विसरलो?",
+  "forgot_password_help": "पासवर्ड बदलपाक तुमच्या SAHAJ आदारी वा एडमिनाक सांगात.",
+  "status_waiting": "तपासणी उरल्या",
+  "status_rejected": "मान्य ना",
+  "rejected_reason": "मान्य ना: {reason}. बदलून परत धाडात.",
+  "waiting_btn": "धाडलें – तपासणी उरल्या",
+  "send_again_btn": "तपासणेखातीर परत धाडात",
+  "sent_for_check_msg": "धाडलें. SAHAJ तपासतलें, मागीर विक्री सुरू जातली.",
+  "approve_failed": "धाडूंक जालें ना. इंटरनेट पळोवन परत यत्न करात."
 }

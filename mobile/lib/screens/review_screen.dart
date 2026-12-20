@@ -9,6 +9,36 @@ import '../widgets/common.dart';
 
 /// Picks the listing text in the artisan's language: Bhashini translation if the backend
 /// produced one, else Hindi for Hindi-belt languages, else English.
+/// Where a listing stands, as the artisan should see it.
+/// On the AWS server buyers only see listings an admin has verified.
+enum ListingState { draft, waiting, onSale, rejected }
+
+ListingState listingState(Map<String, dynamic> p) {
+  if (p['status'] != 'APPROVED') return ListingState.draft;
+  if (!appState.usingAwsServer) return ListingState.onSale;
+  switch (p['verificationStatus']) {
+    case 'VERIFIED':
+      return ListingState.onSale;
+    case 'REJECTED':
+      return ListingState.rejected;
+    default:
+      return ListingState.waiting;
+  }
+}
+
+({String label, IconData icon, Color color, Color bg}) listingStateStyle(ListingState s) {
+  switch (s) {
+    case ListingState.draft:
+      return (label: appState.t('status_draft'), icon: Icons.edit_note, color: kBlue, bg: const Color(0xFFE0E7FF));
+    case ListingState.waiting:
+      return (label: appState.t('status_waiting'), icon: Icons.hourglass_top, color: kAmber, bg: const Color(0xFFFEF3C7));
+    case ListingState.onSale:
+      return (label: appState.t('status_approved'), icon: Icons.check_circle, color: kGreen, bg: const Color(0xFFDCFCE7));
+    case ListingState.rejected:
+      return (label: appState.t('status_rejected'), icon: Icons.cancel, color: Colors.red.shade700, bg: const Color(0xFFFEE2E2));
+  }
+}
+
 String listingTitle(Map<String, dynamic> p) {
   final code = appState.language.code;
   if ((p['titleLocal'] ?? '').toString().isNotEmpty && p['localLanguage'] == code) return p['titleLocal'].toString();
@@ -37,17 +67,20 @@ class ReviewScreen extends StatefulWidget {
 class _ReviewScreenState extends State<ReviewScreen> {
   late final TextEditingController _priceCtrl;
   bool _approving = false;
-  late String _status;
+  late ListingState _state;
+
+  /// Draft and rejected listings can still be changed and sent (again).
+  bool get _editable => _state == ListingState.draft || _state == ListingState.rejected;
 
   Map<String, dynamic> get p => widget.product;
 
   @override
   void initState() {
     super.initState();
-    _status = (p['status'] ?? 'DRAFT').toString();
+    _state = listingState(p);
     final opt = p['finalPrice'] ?? p['suggestedPriceOptimal'] ?? 0;
     _priceCtrl = TextEditingController(text: '${(opt as num).round()}');
-    if (_status != 'APPROVED') WidgetsBinding.instance.addPostFrameCallback((_) => _speakSummary());
+    if (_state == ListingState.draft) WidgetsBinding.instance.addPostFrameCallback((_) => _speakSummary());
   }
 
   @override
@@ -65,15 +98,23 @@ class _ReviewScreenState extends State<ReviewScreen> {
     setState(() => _approving = true);
     final id = (p['productId'] ?? 'demo').toString();
     final finalPrice = num.tryParse(_priceCtrl.text.trim()) ?? (p['suggestedPriceOptimal'] as num? ?? 1000);
-    await apiService.approveListing(id, finalPrice);
+    final result = await apiService.approveListing(id, finalPrice);
     if (!mounted) return;
+    if (result == null) {
+      setState(() => _approving = false);
+      showMessage(context, appState.t('approve_failed'), color: Colors.red[700]);
+      return;
+    }
     setState(() {
       _approving = false;
-      _status = 'APPROVED';
       p['status'] = 'APPROVED';
       p['finalPrice'] = finalPrice;
+      p['verificationStatus'] = result['verificationStatus'] ?? 'PENDING';
+      p['verificationNote'] = '';
+      _state = listingState(p);
     });
-    showMessage(context, appState.t('published_msg'), color: kGreen);
+    showMessage(context, appState.t(_state == ListingState.onSale ? 'published_msg' : 'sent_for_check_msg'),
+        color: kGreen);
   }
 
   @override
@@ -83,7 +124,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final bullets = listingBullets(p);
     final studioUrl = (p['studioImageUrl'] ?? '').toString();
     final fullImgUrl = studioUrl.isEmpty ? '' : (studioUrl.startsWith('http') ? studioUrl : '${appState.apiBaseUrl}$studioUrl');
-    final approved = _status == 'APPROVED';
+    final style = listingStateStyle(_state);
+    final note = (p['verificationNote'] ?? '').toString().trim();
 
     return Scaffold(
       appBar: AppBar(backgroundColor: kGreen, title: Text(appState.t('review_title')), actions: const [LanguageAction()]),
@@ -111,12 +153,31 @@ class _ReviewScreenState extends State<ReviewScreen> {
             children: [
               Chip(label: Text(categoryLabel(p['category']?.toString())), backgroundColor: const Color(0xFFFEF3C7)),
               Chip(
-                avatar: Icon(approved ? Icons.check_circle : Icons.edit_note, size: 18, color: approved ? kGreen : kBlue),
-                label: Text(appState.t(approved ? 'status_approved' : 'status_draft')),
-                backgroundColor: approved ? const Color(0xFFDCFCE7) : const Color(0xFFE0E7FF),
+                avatar: Icon(style.icon, size: 18, color: style.color),
+                label: Text(style.label),
+                backgroundColor: style.bg,
               ),
             ],
           ),
+          if (_state == ListingState.rejected && note.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEE2E2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.red.shade300),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(appState.t('rejected_reason', {'reason': note}),
+                        style: TextStyle(color: Colors.red.shade900, fontWeight: FontWeight.w600)),
+                  ),
+                  SpeakButton(appState.t('rejected_reason', {'reason': note})),
+                ],
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -165,7 +226,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _priceCtrl,
-                  enabled: !approved,
+                  enabled: _editable,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   decoration: InputDecoration(labelText: appState.t('your_price'), prefixText: '₹ '),
@@ -181,10 +242,19 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
           const SizedBox(height: 12),
           BigButton(
-            icon: approved ? Icons.verified : Icons.check_circle,
-            label: appState.t(approved ? 'approved_live' : 'approve_btn'),
+            icon: switch (_state) {
+              ListingState.onSale => Icons.verified,
+              ListingState.waiting => Icons.hourglass_top,
+              _ => Icons.check_circle,
+            },
+            label: appState.t(switch (_state) {
+              ListingState.draft => 'approve_btn',
+              ListingState.waiting => 'waiting_btn',
+              ListingState.onSale => 'approved_live',
+              ListingState.rejected => 'send_again_btn',
+            }),
             busy: _approving,
-            onPressed: approved ? null : _approve,
+            onPressed: _editable ? _approve : null,
           ),
         ],
       ),
@@ -193,7 +263,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Widget _priceBox(String label, Object? value, {bool best = false}) => Expanded(
         child: InkWell(
-          onTap: _status == 'APPROVED' ? null : () => setState(() => _priceCtrl.text = '${(value as num? ?? 0).round()}'),
+          onTap: !_editable ? null : () => setState(() => _priceCtrl.text = '${(value as num? ?? 0).round()}'),
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 3),
             padding: const EdgeInsets.symmetric(vertical: 10),

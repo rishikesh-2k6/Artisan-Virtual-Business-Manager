@@ -13,12 +13,10 @@
   "server_online": "ڳنڍيل",
   "offline_mode": "آف لائن موڊ",
   "server_url": "سرور جو پتو",
-
   "choose_lang_title": "پنهنجي ٻولي چونڊيو",
   "choose_lang_sub": "22 هندستاني ٻوليون + انگريزي (ڀاشڻي)",
   "search_lang": "ٻولي ڳوليو",
   "lang_selected": "توهان {lang} چونڊي",
-
   "trust_title": "ڪاريگر جي تصديق",
   "trust_sub": "توهان رجسٽرڊ ڪاريگر آهيو، ان جي هڪ ڀيري جاچ",
   "qr_badge": "سرڪار طرفان تصديق ٿيل • ONDC لاءِ تيار",
@@ -39,14 +37,12 @@
   "otp_invalid": "غلط OTP",
   "verify_enter": "تصديق ڪري اندر وڃو",
   "verified_once": "تصديق ٿي وئي. هاڻي ٻيهر لاگ ان ڪرڻ جي ضرورت ناهي.",
-
   "occ_weaver": "هٿ کڏي جو اوڏڻو",
   "occ_potter": "ڪنڀار",
   "occ_wood": "ڪاٺ ۽ بانس جو ڪم",
   "occ_embroidery": "ڀرت ۽ ڪپڙو",
   "occ_metal": "ڌاتو ۽ زيورن جو ڪم",
   "occ_painter": "لوڪ مصوري",
-
   "hello": "سلام، {name}",
   "home_title": "مکيه صفحو",
   "home_subtitle": "شروع ڪرڻ لاءِ وڏي خاني تي دٻايو",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "آرڊر ۽ ڊاڪ",
   "p4_sub": "جاءِ + تصوير + انڊيا پوسٽ",
-
   "cat_all": "سڀ",
   "cat_textiles": "هٿ کڏي ۽ ڪپڙو",
   "cat_pottery": "مٽيءَ جا ٿانو ۽ ٽيراڪوٽا",
@@ -66,7 +61,6 @@
   "cat_bamboo": "بانس ۽ بيد",
   "cat_jewelry": "زيور ۽ ڌاتو",
   "cat_painting": "مصوري ۽ لوڪ فن",
-
   "upload_title": "نئون سامان",
   "step_count": "قدم {n} / 3",
   "step_photos": "تصويرون ڪڍو",
@@ -95,7 +89,6 @@
   "before": "اڳ",
   "after": "پوءِ",
   "choose_category": "هي ڪهڙي قسم جو سامان آهي؟",
-
   "bot_intro": "مان ڪجهه سوال پڇندس. مائيڪ دٻائي جواب ڏيو.",
   "bot_q_describe": "هن سامان بابت ٻڌايو.",
   "bot_q_material": "هي ڇا مان ٺهيل آهي؟",
@@ -111,7 +104,6 @@
   "mic_unavailable": "مائيڪ موجود ناهي. جواب لکو.",
   "generate_listing": "منهنجي سامان جي لسٽنگ ٺاهيو",
   "generating": "AI توهان جي لسٽنگ لکي رهيو آهي…",
-
   "review_title": "جاچيو ۽ منظور ڪريو",
   "price_range": "تجويز ڪيل قيمت",
   "price_min": "سڀ کان گهٽ",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}. تجويز ڪيل قيمت {price} رپيا. منظور ڪرڻ لاءِ سائو بٽڻ دٻايو.",
   "status_draft": "مسودو",
   "status_approved": "وڪري تي",
-
   "catalog_title": "منهنجو سامان",
   "no_products": "هتي اڃا ڪو سامان ناهي",
-
   "b2b_title": "هول سيل خريدار",
   "storefront_title": "توهان جي آن لائن دڪان جي لنڪ",
   "share_whatsapp": "WhatsApp تي موڪليو",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC قومي خريدار نيٽ ورڪ",
   "buyer_gem": "سرڪاري آفيسون ۽ PSU تحفا",
   "buyer_wholesale": "تصديق ٿيل پرچون هول سيل واپاري",
-
   "orders_title": "آرڊر ۽ انڊيا پوسٽ",
   "capture_gps": "منهنجي جاءِ وٺو",
   "gps_none": "جاءِ اڃا نه ورتي وئي",
@@ -158,5 +147,31 @@
   "total": "ڪل",
   "deliver_to": "موڪلڻ جو پتو",
   "status_ready": "موڪلڻ لاءِ تيار",
-  "status_dispatched": "انڊيا پوسٽ ذريعي موڪليو ويو"
+  "status_dispatched": "انڊيا پوسٽ ذريعي موڪليو ويو",
+  "tab_login": "لاگ اِن",
+  "tab_signup": "نئون اڪائونٽ",
+  "login_sub": "پنهنجي موبائل نمبر ۽ پاسورڊ سان لاگ اِن ڪريو",
+  "login_btn": "لاگ اِن",
+  "password_label": "پاسورڊ",
+  "password_hint": "گهٽ ۾ گهٽ 8 اکر ۽ انگ، جيئن clay2026pot",
+  "password_invalid": "پاسورڊ ۾ گهٽ ۾ گهٽ 8 اکر، اکر ۽ انگ ٻئي هجن",
+  "password_show": "پاسورڊ ڏيکاريو",
+  "create_account": "منهنجو اڪائونٽ ٺاهيو",
+  "account_created": "توهان جو اڪائونٽ تيار آهي",
+  "welcome_back": "ڀلي ڪري آيا، {name}",
+  "account_exists": "هن نمبر جو اڪائونٽ اڳ ۾ ئي آهي. لاگ اِن ڪريو.",
+  "login_failed": "موبائل نمبر يا پاسورڊ غلط آهي",
+  "account_blocked": "هي اڪائونٽ بند آهي. SAHAJ مدد سان رابطو ڪريو.",
+  "too_many_attempts": "گهڻي ڀيرا ڪوشش ٿي. ڪجهه منٽ ترسو.",
+  "auth_offline": "انٽرنيٽ ناهي. ٻيهر ڪوشش ڪريو.",
+  "no_auth_server": "هن سرور تي لاگ اِن ناهي. نئون اڪائونٽ چونڊيو.",
+  "forgot_password": "پاسورڊ وسري ويو؟",
+  "forgot_password_help": "پاسورڊ مٽائڻ لاءِ پنهنجي SAHAJ مددگار يا ايڊمن کي چئو.",
+  "status_waiting": "جانچ باقي",
+  "status_rejected": "منظور ناهي",
+  "rejected_reason": "منظور ناهي: {reason}. مٽائي ٻيهر موڪليو.",
+  "waiting_btn": "موڪليو ويو – جانچ باقي",
+  "send_again_btn": "جانچ لاءِ ٻيهر موڪليو",
+  "sent_for_check_msg": "موڪليو ويو. SAHAJ جانچ ڪندو، پوءِ وڪرو شروع ٿيندو.",
+  "approve_failed": "موڪلي نه سگهياسين. انٽرنيٽ ڏسي ٻيهر ڪوشش ڪريو."
 }

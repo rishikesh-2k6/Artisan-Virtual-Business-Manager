@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import '../services/localization_service.dart';
 import '../widgets/common.dart';
 import 'b2b_screen.dart';
 import 'capture_screen.dart';
 import 'catalog_screen.dart';
-import 'language_screen.dart';
+import 'login_screen.dart';
 import 'orders_screen.dart';
 
 /// Screen 3: the 4-partition village-friendly home page.
@@ -84,9 +85,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _logout() async {
-    await appState.logout();
+    await authService.signOut();
     if (!mounted) return;
-    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LanguageScreen()), (_) => false);
+    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
   }
 
   void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));

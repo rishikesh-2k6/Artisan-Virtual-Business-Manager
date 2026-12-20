@@ -12,6 +12,10 @@ import '../services/voice_service.dart';
 import '../widgets/common.dart';
 import 'review_screen.dart';
 
+/// Sample photos are a testing aid: shown in debug builds, or in a release built with
+/// --dart-define=DEMO_TOOLS=true. Never in the normal release APK.
+const bool kShowDemoTools = kDebugMode || bool.fromEnvironment('DEMO_TOOLS');
+
 const _kAngles = [
   ('front', 'angle_front', Icons.crop_portrait),
   ('back', 'angle_back', Icons.flip),
@@ -93,12 +97,12 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 
   CraftCategory _categoryForOccupation(String key) => switch (key) {
-        'occ_potter' => kCategories[1],
-        'occ_wood' => kCategories[2],
-        'occ_metal' => kCategories[4],
-        'occ_painter' => kCategories[5],
-        _ => kCategories[0],
-      };
+    'occ_potter' => kCategories[1],
+    'occ_wood' => kCategories[2],
+    'occ_metal' => kCategories[4],
+    'occ_painter' => kCategories[5],
+    _ => kCategories[0],
+  };
 
   int get _photoCount => _shots.whereType<_Shot>().length;
   int get _nextSlot => _shots.indexWhere((s) => s == null);
@@ -221,9 +225,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
       _listening = true;
       _partial = '';
     });
-    final heard = await voiceService.listenOnce(onPartial: (w) {
-      if (mounted) setState(() => _partial = w);
-    });
+    final heard = await voiceService.listenOnce(
+      onPartial: (w) {
+        if (mounted) setState(() => _partial = w);
+      },
+    );
     if (!mounted) return;
     setState(() {
       _listening = false;
@@ -239,8 +245,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
   void _scrollChat() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_chatScroll.hasClients) {
-        _chatScroll.animateTo(_chatScroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        _chatScroll.animateTo(
+          _chatScroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
@@ -263,7 +272,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
       dimensions: _answers[_Q.size] ?? '',
       rawMaterialCost: cost,
       transcript: transcript,
-      angles: [for (var i = 0; i < _kAngles.length; i++) if (_shots[i] != null) _kAngles[i].$1],
+      angles: [
+        for (var i = 0; i < _kAngles.length; i++)
+          if (_shots[i] != null) _kAngles[i].$1,
+      ],
       primaryImageBase64: base64Encode(_studioBytes ?? front.bytes),
       studioImageUrl: _studioImageUrl,
       studioImageKey: _studioImageKey,
@@ -273,7 +285,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _submitting = false);
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => ReviewScreen(product: product, localStudioBytes: _studioBytes ?? front.bytes)),
+      MaterialPageRoute(
+        builder: (_) => ReviewScreen(product: product, localStudioBytes: _studioBytes ?? front.bytes),
+      ),
     );
   }
 
@@ -292,7 +306,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
     AppScope.watch(context);
     final titles = ['step_photos', 'step_studio', 'step_voice'];
     return Scaffold(
-      appBar: AppBar(backgroundColor: kAmber, title: Text(appState.t('upload_title')), actions: const [LanguageAction()]),
+      appBar: AppBar(
+        backgroundColor: kAmber,
+        title: Text(appState.t('upload_title')),
+        actions: const [LanguageAction()],
+      ),
       body: Column(
         children: [
           Container(
@@ -351,8 +369,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(appState.t('photo_guide', {'angle': _angleName(slot)}),
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    appState.t('photo_guide', {'angle': _angleName(slot)}),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
                 ),
                 SpeakButton(appState.t('photo_guide', {'angle': _angleName(slot)})),
               ],
@@ -376,14 +396,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   label: Text(appState.t('add_gallery')),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: _useSamplePhotos,
-                  icon: const Icon(Icons.auto_awesome),
-                  label: Text(appState.t('demo_photos')),
+              // Test helper only: real listings must use the artisan's own photos.
+              if (kShowDemoTools) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: _useSamplePhotos,
+                    icon: const Icon(Icons.auto_awesome),
+                    label: Text(appState.t('demo_photos')),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],
@@ -406,7 +429,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
         if (_photoCount < _kMinPhotos)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(appState.t('need_photos'), textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[700])),
+            child: Text(
+              appState.t('need_photos'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey[700]),
+            ),
           ),
         BigButton(
           icon: Icons.arrow_forward,
@@ -497,7 +524,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
         Row(
           children: [
             Expanded(
-              child: Text(appState.t('choose_category'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              child: Text(
+                appState.t('choose_category'),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
             ),
             SpeakButton(appState.t('choose_category')),
           ],
@@ -562,41 +592,41 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 
   Widget _imageCard(String label, Uint8List bytes, {bool highlight = false}) => Column(
-        children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          AspectRatio(
-            aspectRatio: 1,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: highlight ? kGreen : kBorder, width: 2),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Image.memory(bytes, fit: BoxFit.contain),
-            ),
+    children: [
+      Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+      const SizedBox(height: 4),
+      AspectRatio(
+        aspectRatio: 1,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: highlight ? kGreen : kBorder, width: 2),
           ),
-        ],
-      );
+          clipBehavior: Clip.antiAlias,
+          child: Image.memory(bytes, fit: BoxFit.contain),
+        ),
+      ),
+    ],
+  );
 
   Widget _placeholderCard(String label) => Column(
-        children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          AspectRatio(
-            aspectRatio: 1,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: kBorder, width: 2),
-              ),
-              child: const Icon(Icons.auto_awesome, size: 48, color: kAmber),
-            ),
+    children: [
+      Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+      const SizedBox(height: 4),
+      AspectRatio(
+        aspectRatio: 1,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: kBorder, width: 2),
           ),
-        ],
-      );
+          child: const Icon(Icons.auto_awesome, size: 48, color: kAmber),
+        ),
+      ),
+    ],
+  );
 
   Widget _voiceStep() {
     final finished = _currentQ == null && _chat.isNotEmpty;
@@ -615,7 +645,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kBorder))),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: kBorder)),
+          ),
           child: finished
               ? BigButton(
                   icon: Icons.auto_awesome,
@@ -625,30 +658,36 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 )
               : Column(
                   children: [
-                    GestureDetector(
-                      onTap: _listen,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        width: _listening ? 96 : 84,
-                        height: _listening ? 96 : 84,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _listening ? Colors.red[700] : kBlue,
-                          boxShadow: [
-                            BoxShadow(
-                              color: (_listening ? Colors.red : kBlue).withValues(alpha: 0.35),
-                              blurRadius: _listening ? 24 : 10,
-                              spreadRadius: _listening ? 6 : 1,
-                            ),
-                          ],
+                    // While the keyboard is open the artisan is typing: hide the big mic
+                    // so the chat stays visible.
+                    if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+                      GestureDetector(
+                        onTap: _listen,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          width: _listening ? 96 : 84,
+                          height: _listening ? 96 : 84,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _listening ? Colors.red[700] : kBlue,
+                            boxShadow: [
+                              BoxShadow(
+                                color: (_listening ? Colors.red : kBlue).withValues(alpha: 0.35),
+                                blurRadius: _listening ? 24 : 10,
+                                spreadRadius: _listening ? 6 : 1,
+                              ),
+                            ],
+                          ),
+                          child: Icon(_listening ? Icons.stop : Icons.mic, color: Colors.white, size: 46),
                         ),
-                        child: Icon(_listening ? Icons.stop : Icons.mic, color: Colors.white, size: 46),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(appState.t(_listening ? 'listening' : 'tap_to_speak'),
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 6),
+                      Text(
+                        appState.t(_listening ? 'listening' : 'tap_to_speak'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     Row(
                       children: [
                         Expanded(
@@ -657,10 +696,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                             keyboardType: (_currentQ == _Q.cost || _currentQ == _Q.days)
                                 ? TextInputType.number
                                 : TextInputType.text,
-                            decoration: InputDecoration(
-                              hintText: appState.t('type_answer'),
-                              isDense: true,
-                            ),
+                            decoration: InputDecoration(hintText: appState.t('type_answer'), isDense: true),
                             onSubmitted: _submitAnswer,
                           ),
                         ),
@@ -696,7 +732,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (m.fromBot) const Padding(padding: EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.smart_toy, color: kAmber)),
+              if (m.fromBot)
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(end: 6),
+                  child: Icon(Icons.smart_toy, color: kAmber),
+                ),
               Flexible(child: Text(m.text, style: const TextStyle(fontSize: 16))),
               if (m.fromBot) SpeakButton(m.text, size: 20) else const SizedBox(width: 8),
             ],
@@ -743,7 +783,15 @@ List<Uint8List> _makeSamplePhotos(int count) {
     img.fillCircle(im, x: cx, y: 360, radius: 170 - i * 6, color: img.ColorRgb8(176, 84, 40));
     img.fillRect(im, x1: cx - 70, y1: 150, x2: cx + 70, y2: 230, color: img.ColorRgb8(150, 70, 32));
     for (var s = 0; s < 6; s++) {
-      img.drawLine(im, x1: cx - 150, y1: 300 + s * 25, x2: cx + 150, y2: 300 + s * 25, color: img.ColorRgb8(240, 200, 120), thickness: 3);
+      img.drawLine(
+        im,
+        x1: cx - 150,
+        y1: 300 + s * 25,
+        x2: cx + 150,
+        y2: 300 + s * 25,
+        color: img.ColorRgb8(240, 200, 120),
+        thickness: 3,
+      );
     }
     out.add(Uint8List.fromList(img.encodeJpg(im, quality: 88)));
   }

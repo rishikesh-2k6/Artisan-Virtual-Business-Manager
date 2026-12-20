@@ -13,12 +13,10 @@
   "server_online": "जरिमिनबाय",
   "offline_mode": "अफलाइन मड",
   "server_url": "सार्भार ठिकाना",
-
   "choose_lang_title": "नोंथांनि राव सायख'",
   "choose_lang_sub": "22 भारतनि राव + इंराजि (भाषिणी)",
   "search_lang": "राव नागिर",
   "lang_selected": "नोंथाङा {lang} सायखबाय",
-
   "trust_title": "हाथाइगिरि थारथि नायनाय",
   "trust_sub": "नोंथां रेजिस्टार हाथाइगिरि, बेनि मोनसे खेबनि नायनाय",
   "qr_badge": "सरकारनि फोथार • ONDC नि थाखाय थियारि",
@@ -39,14 +37,12 @@
   "otp_invalid": "गोरोंथि OTP",
   "verify_enter": "नायनानै सिंआव हाब",
   "verified_once": "नायनाय जाबाय। फिन लग इन खालामनो नांथाया।",
-
   "occ_weaver": "हाथ सालनि दाखोना",
   "occ_potter": "कुमार",
   "occ_wood": "बिफां आरो उवानि हाबा",
   "occ_embroidery": "बिबार आगर आरो सि",
   "occ_metal": "धातु आरो गहनानि हाबा",
   "occ_painter": "हारिमुनि सावगारि",
-
   "hello": "खुलुमबाय, {name}",
   "home_title": "गाहाय बिलाइ",
   "home_subtitle": "जागायनो गेदेर बाक्साव नेन",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "अर्डार आरो डाक",
   "p4_sub": "जायगा + फटो + इन्डिया पस्ट",
-
   "cat_all": "गासैबो",
   "cat_textiles": "हाथ साल आरो सि",
   "cat_pottery": "हानि मुवा आरो टेराकटा",
@@ -66,7 +61,6 @@
   "cat_bamboo": "उवा आरो बेत",
   "cat_jewelry": "गहना आरो धातु",
   "cat_painting": "सावगारि आरो हारिमु",
-
   "upload_title": "गोदान मुवा",
   "step_count": "आथिं {n} / 3",
   "step_photos": "फटो ला",
@@ -95,7 +89,6 @@
   "before": "सिगाङाव",
   "after": "उनाव",
   "choose_category": "बे मा रोखोमनि मुवा?",
-
   "bot_intro": "आं खायसे सोंथि सोंगोन। माइक नेनानै फिन हो।",
   "bot_q_describe": "बे मुवानि सोमोन्दै खिथा।",
   "bot_q_material": "बे मा जों बानायनाय?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "माइक गोनां नङा। फिन लिर।",
   "generate_listing": "आंनि मुवानि फारिलाइ बानाय",
   "generating": "AI आ नोंथांनि फारिलाइ लिरगासिनो दं…",
-
   "review_title": "नायनानै फोथार",
   "price_range": "बुथुमनाय बेसेन",
   "price_min": "गासैनिख्रुइ खम",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}। बुथुमनाय बेसेन {price} रां। फोथारनो सोमखोर बुटाम नेन।",
   "status_draft": "ड्राफ्ट",
   "status_approved": "फाननायाव",
-
   "catalog_title": "आंनि मुवा",
   "no_products": "बेयाव दासिम मुवा गैया",
-
   "b2b_title": "गोबां बायग्रा",
   "storefront_title": "नोंथांनि अनलाइन दुकाननि लिंक",
   "share_whatsapp": "WhatsApp आव हर",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC हादोरारि बायग्रा नेटवर्क",
   "buyer_gem": "सरकारि अफिस आरो PSU बिहुनाय",
   "buyer_wholesale": "नायनाय खुदरा गोबां बेपारि",
-
   "orders_title": "अर्डार आरो इन्डिया पस्ट",
   "capture_gps": "आंनि जायगा ला",
   "gps_none": "जायगा दासिम लायाखै",
@@ -158,5 +147,31 @@
   "total": "गासै",
   "deliver_to": "हरनाय ठिकाना",
   "status_ready": "हरनो थियारि",
-  "status_dispatched": "इन्डिया पस्टजों हरबाय"
+  "status_dispatched": "इन्डिया पस्टजों हरबाय",
+  "tab_login": "लग इन",
+  "tab_signup": "गोदान खाता",
+  "login_sub": "नोंथांनि मोबाइल नम्बर आरो पासवर्डजों लग इन खालाम",
+  "login_btn": "लग इन",
+  "password_label": "पासवर्ड",
+  "password_hint": "खमसिनो 8 हांखो आरो अनजिमा, बादि clay2026pot",
+  "password_invalid": "पासवर्डआव खमसिनो 8 हांखो, हांखो आरो अनजिमा नैबो नांगोन",
+  "password_show": "पासवर्ड दिन्थि",
+  "create_account": "आंनि खाता सोरजि",
+  "account_created": "नोंथांनि खाता थियारि जादों",
+  "welcome_back": "फिन बरायबाय, {name}",
+  "account_exists": "बे नम्बरनि खाता गोजामाव नङो। लग इन खालाम।",
+  "login_failed": "मोबाइल नम्बर एबा पासवर्ड गोरोन्थि",
+  "account_blocked": "बे खाता बन्द जादों। SAHAJ मदद आव फोनांजाब।",
+  "too_many_attempts": "गोबां बार नाजादों। खन्थि मिनिट नेथ।",
+  "auth_offline": "इन्टारनेट गैया। फिन नाजा।",
+  "no_auth_server": "बे सारभारआव लग इन गैया। गोदान खाता सायख।",
+  "forgot_password": "पासवर्ड बावगारनाय?",
+  "forgot_password_help": "पासवर्ड सोलायनो नोंथांनि SAHAJ मददगिरि एबा एडमिनखौ बुं।",
+  "status_waiting": "नायसंनाय बाथि",
+  "status_rejected": "मंजुर जायाखै",
+  "rejected_reason": "मंजुर जायाखै: {reason}। सोलायना फिन दैथाय।",
+  "waiting_btn": "दैथायबाय – नायसंनाय बाथि",
+  "send_again_btn": "नायसंनायनि थाखाय फिन दैथाय",
+  "sent_for_check_msg": "दैथायबाय। SAHAJआ नायसंनाय उनाव फान्नाय जागायगोन।",
+  "approve_failed": "दैथायनो हायाखै। इन्टारनेट नायना फिन नाजा।"
 }

@@ -14,7 +14,7 @@ A voice-first Android app for rural artisans who may not read well:
 ```text
 artisan-vbm/
 ├── mobile/                  Flutter app – open THIS folder in Android Studio
-│   ├── lib/main.dart        start-up: language → one-time login → home
+│   ├── lib/main.dart        start-up: language → log in / sign up (Cognito) → home
 │   ├── lib/screens/         language, login, home (4 tiles), capture (3 steps), review, catalog, b2b, orders
 │   ├── lib/services/        app state + i18n, voice (STT/TTS), photo quality, Aadhaar check, API client
 │   ├── assets/i18n/*.json   23 translation files (en is the master, 159 keys each)
@@ -169,7 +169,7 @@ It also deploys the **admin portal** (`admin/`) to **AWS Amplify Hosting**, with
 ## Honest limits (say these if judges ask)
 
 - **Aadhaar:** the app does an offline checksum and stores only the last 4 digits. Real e-KYC needs a UIDAI-licensed or DigiLocker provider, and that call belongs on the server.
-- **OTP:** shown on screen in test mode. For production, wire it to Cognito or an SMS gateway.
+- **Login:** artisans have real accounts (Amazon Cognito: mobile number + password, 30-day sessions). The phone-number **OTP is in test mode** (shown on screen) because SMS in India needs a DLT-registered sender. Production: send it with Amazon SNS.
 - **Bhashini:** the UI uses the 22 Bhashini languages, and speech uses the phone's Google engines. Calling the Bhashini ULCA translation/ASR APIs needs a registered user ID and API key. The hook point is `/process` in the backend.
 - **Translations:** these were written without native-speaker review. Hindi, Bengali, Telugu, Marathi, Tamil, Urdu, Gujarati, Kannada, Odia, Malayalam and Punjabi are solid. **Santali (Devanagari), Manipuri (Bengali script), Bodo, Dogri, Kashmiri, Konkani, Maithili, Sindhi and Sanskrit** need a native speaker to check them. Santali and Manipuri use those scripts so the fallback voice can read them aloud.
 - **India Post:** the booking ID is generated locally in India Post's `EP…IN` format. A real pickup needs India Post's business API (DOP) credentials.

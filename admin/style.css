@@ -98,3 +98,17 @@ dialog::backdrop { background: rgba(46, 33, 26, .45); }
 }
 .listing-noimg { aspect-ratio: 4 / 3; background: #f3ebe1; }
 .listing .muted { font-size: 13px; }
+
+/* artisans */
+.pill.ACTIVE { background: #e3f3e4; color: var(--green); }
+.pill.BLOCKED { background: #fde3e3; color: var(--red); }
+.pill.NO_ACCOUNT { background: #eee; color: #555; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover, tr.clickable:focus { background: #fbf4ea; outline: none; }
+#artisan-search { min-width: 260px; padding: 8px 12px; border: 1px solid #dccbb8; border-radius: 10px; font: inherit; }
+#artisan-detail h3 { margin: 22px 0 10px; }
+.card.profile { padding: 18px; margin-top: 12px; }
+.profile-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.profile-head h2 { margin: 0 0 6px; }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-top: 14px; }
+.profile-grid .value { font-weight: 600; margin-top: 2px; }

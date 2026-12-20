@@ -93,7 +93,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _productCard(Map<String, dynamic> item) {
-    final approved = item['status'] == 'APPROVED';
+    final style = listingStateStyle(listingState(item));
     final price = (item['finalPrice'] ?? item['suggestedPriceOptimal'] ?? 0) as num;
     final url = (item['studioImageUrl'] ?? '').toString();
     final fullUrl = url.isEmpty ? '' : (url.startsWith('http') ? url : '${appState.apiBaseUrl}$url');
@@ -132,9 +132,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       children: [
                         Text('₹${price.round()}', style: const TextStyle(fontWeight: FontWeight.bold, color: kGreen, fontSize: 16)),
                         const SizedBox(width: 8),
-                        Icon(approved ? Icons.check_circle : Icons.edit_note, size: 16, color: approved ? kGreen : kBlue),
+                        Icon(style.icon, size: 16, color: style.color),
                         const SizedBox(width: 2),
-                        Text(appState.t(approved ? 'status_approved' : 'status_draft'), style: const TextStyle(fontSize: 12)),
+                        Flexible(
+                          child: Text(style.label,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: style.color, fontWeight: FontWeight.w600)),
+                        ),
                       ],
                     ),
                   ],

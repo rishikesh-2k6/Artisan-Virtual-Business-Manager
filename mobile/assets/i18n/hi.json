@@ -13,12 +13,10 @@
   "server_online": "जुड़ा हुआ",
   "offline_mode": "ऑफ़लाइन मोड",
   "server_url": "सर्वर पता",
-
   "choose_lang_title": "अपनी भाषा चुनें",
   "choose_lang_sub": "22 भारतीय भाषाएँ + अंग्रेज़ी (भाषिणी)",
   "search_lang": "भाषा खोजें",
   "lang_selected": "आपने {lang} चुनी",
-
   "trust_title": "कारीगर सत्यापन",
   "trust_sub": "एक बार की जाँच कि आप पंजीकृत कारीगर हैं",
   "qr_badge": "सरकार द्वारा विश्वसनीय • ONDC के लिए तैयार",
@@ -39,14 +37,12 @@
   "otp_invalid": "गलत OTP",
   "verify_enter": "सत्यापित करें और अंदर जाएँ",
   "verified_once": "सत्यापन हो गया। अब दोबारा लॉग इन नहीं करना होगा।",
-
   "occ_weaver": "हथकरघा बुनकर",
   "occ_potter": "कुम्हार",
   "occ_wood": "लकड़ी और बाँस शिल्प",
   "occ_embroidery": "कढ़ाई और कपड़ा शिल्प",
   "occ_metal": "धातु और आभूषण शिल्प",
   "occ_painter": "लोक चित्रकला",
-
   "hello": "नमस्ते, {name}",
   "home_title": "मुख्य पृष्ठ",
   "home_subtitle": "शुरू करने के लिए बड़े बॉक्स पर टैप करें",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "ऑर्डर और डाक",
   "p4_sub": "लोकेशन + फ़ोटो + इंडिया पोस्ट",
-
   "cat_all": "सभी",
   "cat_textiles": "हथकरघा और कपड़ा",
   "cat_pottery": "मिट्टी और टेराकोटा",
@@ -66,7 +61,6 @@
   "cat_bamboo": "बाँस और बेंत",
   "cat_jewelry": "आभूषण और धातु",
   "cat_painting": "चित्रकला और लोक कला",
-
   "upload_title": "नया सामान",
   "step_count": "चरण {n} / 3",
   "step_photos": "फ़ोटो लें",
@@ -95,7 +89,6 @@
   "before": "पहले",
   "after": "बाद में",
   "choose_category": "यह किस तरह का सामान है?",
-
   "bot_intro": "मैं आपसे कुछ सवाल पूछूँगा। माइक दबाकर जवाब दें।",
   "bot_q_describe": "इस सामान के बारे में बताइए।",
   "bot_q_material": "यह किस चीज़ से बना है?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "माइक उपलब्ध नहीं है। कृपया जवाब लिखें।",
   "generate_listing": "मेरे सामान की लिस्टिंग बनाएँ",
   "generating": "AI आपकी लिस्टिंग लिख रहा है…",
-
   "review_title": "जाँचें और मंज़ूर करें",
   "price_range": "सुझाई गई कीमत",
   "price_min": "सबसे कम",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}। सुझाई गई कीमत {price} रुपये। मंज़ूर करने के लिए हरा बटन दबाएँ।",
   "status_draft": "ड्राफ़्ट",
   "status_approved": "बिक्री पर",
-
   "catalog_title": "मेरा सामान",
   "no_products": "यहाँ अभी कोई सामान नहीं है",
-
   "b2b_title": "थोक खरीदार",
   "storefront_title": "आपकी ऑनलाइन दुकान का लिंक",
   "share_whatsapp": "WhatsApp पर भेजें",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC राष्ट्रीय खरीदार नेटवर्क",
   "buyer_gem": "सरकारी दफ़्तर और PSU उपहार",
   "buyer_wholesale": "सत्यापित खुदरा थोक व्यापारी",
-
   "orders_title": "ऑर्डर और इंडिया पोस्ट",
   "capture_gps": "मेरी लोकेशन लें",
   "gps_none": "लोकेशन अभी नहीं ली गई",
@@ -158,5 +147,31 @@
   "total": "कुल",
   "deliver_to": "भेजना है",
   "status_ready": "भेजने के लिए तैयार",
-  "status_dispatched": "इंडिया पोस्ट से भेजा गया"
+  "status_dispatched": "इंडिया पोस्ट से भेजा गया",
+  "tab_login": "लॉग इन",
+  "tab_signup": "नया खाता",
+  "login_sub": "अपने मोबाइल नंबर और पासवर्ड से लॉग इन करें",
+  "login_btn": "लॉग इन",
+  "password_label": "पासवर्ड",
+  "password_hint": "कम से कम 8 अक्षर और अंक, जैसे clay2026pot",
+  "password_invalid": "पासवर्ड में कम से कम 8 अक्षर, अक्षर और अंक दोनों होने चाहिए",
+  "password_show": "पासवर्ड दिखाएँ",
+  "create_account": "मेरा खाता बनाएँ",
+  "account_created": "आपका खाता तैयार है",
+  "welcome_back": "फिर से स्वागत है, {name}",
+  "account_exists": "इस मोबाइल नंबर का खाता पहले से है। कृपया लॉग इन करें।",
+  "login_failed": "मोबाइल नंबर या पासवर्ड गलत है",
+  "account_blocked": "यह खाता बंद है। कृपया SAHAJ सहायता से संपर्क करें।",
+  "too_many_attempts": "बहुत बार कोशिश हुई। कुछ मिनट रुकें।",
+  "auth_offline": "इंटरनेट नहीं है। फिर से कोशिश करें।",
+  "no_auth_server": "इस सर्वर पर लॉग इन नहीं है। नया खाता चुनें।",
+  "forgot_password": "पासवर्ड भूल गए?",
+  "forgot_password_help": "पासवर्ड बदलने के लिए अपने SAHAJ सहायक या एडमिन से कहें।",
+  "status_waiting": "जाँच बाकी",
+  "status_rejected": "स्वीकार नहीं",
+  "rejected_reason": "स्वीकार नहीं: {reason}। बदलकर फिर भेजें।",
+  "waiting_btn": "भेजा – जाँच बाकी",
+  "send_again_btn": "जाँच के लिए फिर भेजें",
+  "sent_for_check_msg": "भेज दिया। SAHAJ जाँच करेगा, फिर बिक्री शुरू होगी।",
+  "approve_failed": "भेज नहीं पाए। इंटरनेट देखकर फिर कोशिश करें।"
 }

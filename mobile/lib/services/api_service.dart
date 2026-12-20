@@ -1,15 +1,27 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+import 'auth_service.dart';
 import 'localization_service.dart';
 
 class ApiService {
   String get baseUrl => appState.apiBaseUrl;
 
-  Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        'x-artisan-phone': appState.artisanPhone,
-      };
+  /// Logged-in artisans send their Cognito token; the server reads the phone from it.
+  /// The laptop test server has no login, so there the phone goes in a header.
+  Future<Map<String, String>> _headers() async {
+    final token = await authService.idToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': token else 'x-artisan-phone': appState.artisanPhone,
+    };
+  }
+
+  /// A 401 means the login ended (expired or blocked): sign out and show login.
+  http.Response _checkAuth(http.Response res) {
+    if (res.statusCode == 401) authService.sessionExpired();
+    return res;
+  }
 
   /// True when the server answers. Tries twice with a generous wait: the first
   /// AWS request after idle time (Lambda cold start) on slow mobile data can take
@@ -18,8 +30,8 @@ class ApiService {
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
         final res = await http
-            .get(Uri.parse('$baseUrl/health'), headers: _headers)
-            .timeout(const Duration(seconds: 10));
+            .get(Uri.parse('$baseUrl/health'))
+            .timeout(const Duration(seconds: 10)).then(_checkAuth);
         if (res.statusCode == 200) return true;
       } catch (_) {
         // retry once below
@@ -32,8 +44,8 @@ class ApiService {
   Future<bool> serverHasSpeechToText() async {
     try {
       final res = await http
-          .get(Uri.parse('$baseUrl/health'), headers: _headers)
-          .timeout(const Duration(seconds: 8));
+          .get(Uri.parse('$baseUrl/health'))
+          .timeout(const Duration(seconds: 8)).then(_checkAuth);
       if (res.statusCode != 200) return false;
       final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       return data['speechToText'] == 'sarvam';
@@ -50,10 +62,10 @@ class ApiService {
       final res = await http
           .post(
             Uri.parse('$baseUrl/speak'),
-            headers: _headers,
+            headers: await _headers(),
             body: jsonEncode({'text': text, 'language': appState.language.code}),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 15)).then(_checkAuth);
       if (res.statusCode != 200) return null;
       final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       final b64 = data['audioBase64'];
@@ -71,14 +83,14 @@ class ApiService {
       final res = await http
           .post(
             Uri.parse('$baseUrl/transcribe'),
-            headers: _headers,
+            headers: await _headers(),
             body: jsonEncode({
               'audioBase64': base64Encode(wavBytes),
               'language': appState.language.code,
               'fileName': 'answer.wav',
             }),
           )
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 25)).then(_checkAuth);
       if (res.statusCode != 200) return null;
       final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       return (data['transcript'] as String?)?.trim();
@@ -93,10 +105,10 @@ class ApiService {
       final res = await http
           .post(
             Uri.parse('$baseUrl/enhance-image'),
-            headers: _headers,
+            headers: await _headers(),
             body: jsonEncode({'imageBase64': b64}),
           )
-          .timeout(const Duration(seconds: 35));
+          .timeout(const Duration(seconds: 35)).then(_checkAuth);
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>;
       }
@@ -146,10 +158,10 @@ class ApiService {
       final res = await http
           .post(
             Uri.parse('$baseUrl/process'),
-            headers: _headers,
+            headers: await _headers(),
             body: jsonEncode(payload),
           )
-          .timeout(const Duration(seconds: 35));
+          .timeout(const Duration(seconds: 35)).then(_checkAuth);
       if (res.statusCode == 200 || res.statusCode == 202) {
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
         return (decoded['product'] as Map<String, dynamic>?) ?? decoded;
@@ -193,7 +205,7 @@ class ApiService {
   Future<List<Map<String, dynamic>>> fetchListings({String category = 'all'}) async {
     try {
       final uri = Uri.parse('$baseUrl/listings?category=${Uri.encodeComponent(category)}');
-      final res = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 5));
+      final res = await http.get(uri, headers: await _headers()).timeout(const Duration(seconds: 5)).then(_checkAuth);
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
         return List<Map<String, dynamic>>.from(decoded['items'] as List);
@@ -203,27 +215,28 @@ class ApiService {
     return _offlineSampleListings;
   }
 
-  Future<Map<String, dynamic>> approveListing(String productId, num finalPrice) async {
+  /// Sends the listing for sale (on AWS: to the admin check). Null when it failed.
+  Future<Map<String, dynamic>?> approveListing(String productId, num finalPrice) async {
     try {
       final res = await http
           .post(
             Uri.parse('$baseUrl/listings/$productId/approve'),
-            headers: _headers,
+            headers: await _headers(),
             body: jsonEncode({'finalPrice': finalPrice}),
           )
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 15)).then(_checkAuth);
       if (res.statusCode == 200) {
-        return jsonDecode(res.body) as Map<String, dynamic>;
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       }
     } catch (_) {}
-    return {'status': 'APPROVED', 'productId': productId, 'finalPrice': finalPrice};
+    return null;
   }
 
   Future<List<Map<String, dynamic>>> fetchOrders() async {
     try {
       final res = await http
-          .get(Uri.parse('$baseUrl/orders'), headers: _headers)
-          .timeout(const Duration(seconds: 5));
+          .get(Uri.parse('$baseUrl/orders'), headers: await _headers())
+          .timeout(const Duration(seconds: 5)).then(_checkAuth);
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
         return List<Map<String, dynamic>>.from(decoded['items'] as List);
@@ -243,7 +256,7 @@ class ApiService {
       final res = await http
           .post(
             Uri.parse('$baseUrl/orders/$orderId/dispatch'),
-            headers: _headers,
+            headers: await _headers(),
             body: jsonEncode({
               'latitude': latitude,
               'longitude': longitude,
@@ -251,7 +264,7 @@ class ApiService {
               'dispatchPhotoBase64': dispatchPhotoBase64,
             }),
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 8)).then(_checkAuth);
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>;
       }

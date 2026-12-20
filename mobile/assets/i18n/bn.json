@@ -13,12 +13,10 @@
   "server_online": "সংযুক্ত",
   "offline_mode": "অফলাইন মোড",
   "server_url": "সার্ভারের ঠিকানা",
-
   "choose_lang_title": "আপনার ভাষা বেছে নিন",
   "choose_lang_sub": "২২টি ভারতীয় ভাষা + ইংরেজি (ভাষিণী)",
   "search_lang": "ভাষা খুঁজুন",
   "lang_selected": "আপনি {lang} বেছে নিয়েছেন",
-
   "trust_title": "কারিগর যাচাই",
   "trust_sub": "আপনি নিবন্ধিত কারিগর কিনা তার একবারের যাচাই",
   "qr_badge": "সরকার স্বীকৃত • ONDC প্রস্তুত",
@@ -39,14 +37,12 @@
   "otp_invalid": "ভুল OTP",
   "verify_enter": "যাচাই করে প্রবেশ করুন",
   "verified_once": "যাচাই সম্পূর্ণ। আর লগ ইন করতে হবে না।",
-
   "occ_weaver": "তাঁতি",
   "occ_potter": "কুমোর",
   "occ_wood": "কাঠ ও বাঁশের কাজ",
   "occ_embroidery": "সূচিকর্ম ও বস্ত্র",
   "occ_metal": "ধাতু ও গয়নার কাজ",
   "occ_painter": "লোকচিত্র",
-
   "hello": "নমস্কার, {name}",
   "home_title": "মূল পাতা",
   "home_subtitle": "শুরু করতে বড় বাক্সে চাপুন",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "অর্ডার ও ডাক",
   "p4_sub": "অবস্থান + ছবি + ইন্ডিয়া পোস্ট",
-
   "cat_all": "সব",
   "cat_textiles": "তাঁত ও বস্ত্র",
   "cat_pottery": "মৃৎশিল্প ও টেরাকোটা",
@@ -66,7 +61,6 @@
   "cat_bamboo": "বাঁশ ও বেত",
   "cat_jewelry": "গয়না ও ধাতু",
   "cat_painting": "চিত্রকলা ও লোকশিল্প",
-
   "upload_title": "নতুন পণ্য",
   "step_count": "ধাপ {n} / ৩",
   "step_photos": "ছবি তুলুন",
@@ -95,7 +89,6 @@
   "before": "আগে",
   "after": "পরে",
   "choose_category": "এটি কী ধরনের পণ্য?",
-
   "bot_intro": "আমি কয়েকটি প্রশ্ন করব। মাইক চেপে উত্তর দিন।",
   "bot_q_describe": "এই পণ্যটি সম্পর্কে বলুন।",
   "bot_q_material": "এটি কী দিয়ে তৈরি?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "মাইক পাওয়া যাচ্ছে না। উত্তর লিখুন।",
   "generate_listing": "আমার পণ্যের তালিকা তৈরি করুন",
   "generating": "AI আপনার তালিকা লিখছে…",
-
   "review_title": "দেখে অনুমোদন করুন",
   "price_range": "প্রস্তাবিত দাম",
   "price_min": "সর্বনিম্ন",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}। প্রস্তাবিত দাম {price} টাকা। অনুমোদন করতে সবুজ বোতাম চাপুন।",
   "status_draft": "খসড়া",
   "status_approved": "বিক্রি হচ্ছে",
-
   "catalog_title": "আমার পণ্য",
   "no_products": "এখানে এখনও কোনো পণ্য নেই",
-
   "b2b_title": "পাইকারি ক্রেতা",
   "storefront_title": "আপনার অনলাইন দোকানের লিংক",
   "share_whatsapp": "WhatsApp-এ পাঠান",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC জাতীয় ক্রেতা নেটওয়ার্ক",
   "buyer_gem": "সরকারি অফিস ও PSU উপহার",
   "buyer_wholesale": "যাচাইকৃত খুচরা পাইকার",
-
   "orders_title": "অর্ডার ও ইন্ডিয়া পোস্ট",
   "capture_gps": "আমার অবস্থান নিন",
   "gps_none": "অবস্থান এখনও নেওয়া হয়নি",
@@ -158,5 +147,31 @@
   "total": "মোট",
   "deliver_to": "পাঠানোর ঠিকানা",
   "status_ready": "পাঠানোর জন্য তৈরি",
-  "status_dispatched": "ইন্ডিয়া পোস্টে পাঠানো হয়েছে"
+  "status_dispatched": "ইন্ডিয়া পোস্টে পাঠানো হয়েছে",
+  "tab_login": "লগ ইন",
+  "tab_signup": "নতুন অ্যাকাউন্ট",
+  "login_sub": "আপনার মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগ ইন করুন",
+  "login_btn": "লগ ইন",
+  "password_label": "পাসওয়ার্ড",
+  "password_hint": "অন্তত ৮টি অক্ষর ও সংখ্যা, যেমন clay2026pot",
+  "password_invalid": "পাসওয়ার্ডে অন্তত ৮টি অক্ষর, অক্ষর ও সংখ্যা দুটোই চাই",
+  "password_show": "পাসওয়ার্ড দেখান",
+  "create_account": "আমার অ্যাকাউন্ট তৈরি করুন",
+  "account_created": "আপনার অ্যাকাউন্ট তৈরি",
+  "welcome_back": "আবার স্বাগতম, {name}",
+  "account_exists": "এই নম্বরে আগেই অ্যাকাউন্ট আছে। লগ ইন করুন।",
+  "login_failed": "মোবাইল নম্বর বা পাসওয়ার্ড ভুল",
+  "account_blocked": "এই অ্যাকাউন্ট বন্ধ। SAHAJ সহায়তায় যোগাযোগ করুন।",
+  "too_many_attempts": "অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট অপেক্ষা করুন।",
+  "auth_offline": "ইন্টারনেট নেই। আবার চেষ্টা করুন।",
+  "no_auth_server": "এই সার্ভারে লগ ইন নেই। নতুন অ্যাকাউন্ট বেছে নিন।",
+  "forgot_password": "পাসওয়ার্ড ভুলে গেছেন?",
+  "forgot_password_help": "পাসওয়ার্ড বদলাতে আপনার SAHAJ সহায়ক বা অ্যাডমিনকে বলুন।",
+  "status_waiting": "যাচাইয়ের অপেক্ষায়",
+  "status_rejected": "গৃহীত হয়নি",
+  "rejected_reason": "গৃহীত হয়নি: {reason}। বদলে আবার পাঠান।",
+  "waiting_btn": "পাঠানো হয়েছে – যাচাই বাকি",
+  "send_again_btn": "যাচাইয়ের জন্য আবার পাঠান",
+  "sent_for_check_msg": "পাঠানো হয়েছে। SAHAJ যাচাই করলে বিক্রি শুরু হবে।",
+  "approve_failed": "পাঠানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
 }

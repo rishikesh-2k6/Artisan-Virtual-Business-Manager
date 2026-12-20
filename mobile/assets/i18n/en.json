@@ -13,12 +13,10 @@
   "server_online": "Connected",
   "offline_mode": "Offline mode",
   "server_url": "Server address",
-
   "choose_lang_title": "Choose your language",
   "choose_lang_sub": "22 Indian languages + English (Bhashini)",
   "search_lang": "Search language",
   "lang_selected": "You chose {lang}",
-
   "trust_title": "Artisan verification",
   "trust_sub": "One-time check that you are a registered artisan",
   "qr_badge": "Government trusted • ONDC ready",
@@ -39,14 +37,12 @@
   "otp_invalid": "Wrong OTP",
   "verify_enter": "Verify and enter",
   "verified_once": "Verified. You will not need to log in again.",
-
   "occ_weaver": "Handloom weaver",
   "occ_potter": "Potter",
   "occ_wood": "Wood and bamboo craft",
   "occ_embroidery": "Embroidery and textile",
   "occ_metal": "Metal and jewellery craft",
   "occ_painter": "Folk painting",
-
   "hello": "Namaste, {name}",
   "home_title": "Home",
   "home_subtitle": "Tap a big box to start",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "Orders and post",
   "p4_sub": "Location + photo + India Post",
-
   "cat_all": "All",
   "cat_textiles": "Handloom and textiles",
   "cat_pottery": "Pottery and terracotta",
@@ -66,7 +61,6 @@
   "cat_bamboo": "Bamboo and cane",
   "cat_jewelry": "Jewellery and metal",
   "cat_painting": "Paintings and folk art",
-
   "upload_title": "New product",
   "step_count": "Step {n} of 3",
   "step_photos": "Take photos",
@@ -95,7 +89,6 @@
   "before": "Before",
   "after": "After",
   "choose_category": "What kind of product is it?",
-
   "bot_intro": "I will ask you a few questions. Tap the mic and answer.",
   "bot_q_describe": "Tell me about this product.",
   "bot_q_material": "What is it made of?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "Mic is not available. Please type your answer.",
   "generate_listing": "Make my product listing",
   "generating": "AI is writing your listing…",
-
   "review_title": "Check and approve",
   "price_range": "Suggested price",
   "price_min": "Lowest",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}. Suggested price {price} rupees. Press the green button to approve.",
   "status_draft": "Draft",
   "status_approved": "On sale",
-
   "catalog_title": "My products",
   "no_products": "No products here yet",
-
   "b2b_title": "Bulk buyers",
   "storefront_title": "Your online shop link",
   "share_whatsapp": "Share on WhatsApp",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC national buyer network",
   "buyer_gem": "Government offices and PSU gifting",
   "buyer_wholesale": "Verified retail wholesaler",
-
   "orders_title": "Orders and India Post",
   "capture_gps": "Get my location",
   "gps_none": "Location not taken yet",
@@ -158,5 +147,31 @@
   "total": "Total",
   "deliver_to": "Deliver to",
   "status_ready": "Ready to send",
-  "status_dispatched": "Sent by India Post"
+  "status_dispatched": "Sent by India Post",
+  "tab_login": "Log in",
+  "tab_signup": "New account",
+  "login_sub": "Log in with your mobile number and password",
+  "login_btn": "Log in",
+  "password_label": "Password",
+  "password_hint": "At least 8 letters and numbers, e.g. clay2026pot",
+  "password_invalid": "Password needs at least 8 characters with letters and numbers",
+  "password_show": "Show password",
+  "create_account": "Create my account",
+  "account_created": "Your account is ready",
+  "welcome_back": "Welcome back, {name}",
+  "account_exists": "This mobile number already has an account. Please log in.",
+  "login_failed": "Wrong mobile number or password",
+  "account_blocked": "This account is blocked. Please contact SAHAJ support.",
+  "too_many_attempts": "Too many tries. Please wait a few minutes.",
+  "auth_offline": "No internet. Please try again.",
+  "no_auth_server": "This server has no login. Use New account.",
+  "forgot_password": "Forgot password?",
+  "forgot_password_help": "Ask your SAHAJ helper or the admin to reset your password.",
+  "status_waiting": "Waiting for check",
+  "status_rejected": "Not accepted",
+  "rejected_reason": "Not accepted: {reason}. Change it and send again.",
+  "waiting_btn": "Sent – waiting for check",
+  "send_again_btn": "Send again for check",
+  "sent_for_check_msg": "Sent. SAHAJ will check it, then it goes on sale.",
+  "approve_failed": "Could not send. Check internet and try again."
 }

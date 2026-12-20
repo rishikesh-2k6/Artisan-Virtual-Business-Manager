@@ -13,12 +13,10 @@
   "server_online": "जुड़े दा",
   "offline_mode": "ऑफलाइन मोड",
   "server_url": "सर्वर दा पता",
-
   "choose_lang_title": "अपनी भाशा चुनो",
   "choose_lang_sub": "22 भारती भाशां + अंग्रेज़ी (भाषिणी)",
   "search_lang": "भाशा तुप्पो",
   "lang_selected": "तुसें {lang} चुनी",
-
   "trust_title": "कारीगर पुश्टी",
   "trust_sub": "तुस रजिस्टर्ड कारीगर ओ, इसदी इक बारी दी जांच",
   "qr_badge": "सरकार आसेआ भरोसेमंद • ONDC लेई त्यार",
@@ -39,14 +37,12 @@
   "otp_invalid": "गलत OTP",
   "verify_enter": "पुश्टी करो ते अंदर जाओ",
   "verified_once": "पुश्टी होई गेई। हून फ्ही लॉग इन नेईं करना पौग।",
-
   "occ_weaver": "खड्डी बुनकर",
   "occ_potter": "घमार",
   "occ_wood": "लक्कड़ ते बांस दा कम्म",
   "occ_embroidery": "कढ़ाई ते कप्पड़ा",
   "occ_metal": "धात ते गैह्नें दा कम्म",
   "occ_painter": "लोक चित्रकारी",
-
   "hello": "नमस्ते, {name}",
   "home_title": "मुक्ख सफा",
   "home_subtitle": "शुरू करने लेई बड्डे डब्बे पर टैप करो",
@@ -58,7 +54,6 @@
   "p3_sub": "ONDC, GeM, B2B",
   "p4_title": "आर्डर ते डाक",
   "p4_sub": "थाह्र + फोटो + इंडिया पोस्ट",
-
   "cat_all": "सब्भै",
   "cat_textiles": "खड्डी ते कप्पड़ा",
   "cat_pottery": "मिट्टी दे भांडे ते टेराकोटा",
@@ -66,7 +61,6 @@
   "cat_bamboo": "बांस ते बैंत",
   "cat_jewelry": "गैह्नें ते धात",
   "cat_painting": "चित्रकारी ते लोक कला",
-
   "upload_title": "नमां समान",
   "step_count": "कदम {n} / 3",
   "step_photos": "फोटो खिच्चो",
@@ -95,7 +89,6 @@
   "before": "पैह्लें",
   "after": "बाद च",
   "choose_category": "एह् कुस किस्म दा समान ऐ?",
-
   "bot_intro": "मैं किश सोआल पुच्छग। माइक दबाइयै जवाब देओ।",
   "bot_q_describe": "इस समान बारै दस्सो।",
   "bot_q_material": "एह् कुस चीज़ा कन्नै बने दा ऐ?",
@@ -111,7 +104,6 @@
   "mic_unavailable": "माइक उपलब्ध नेईं। जवाब लिखो।",
   "generate_listing": "मेरे समान दी लिस्ट बनाओ",
   "generating": "AI तुंदी लिस्ट लिखा करदा ऐ…",
-
   "review_title": "जांचो ते मंजूर करो",
   "price_range": "सुझाई दी कीमत",
   "price_min": "सारें शा घट्ट",
@@ -125,10 +117,8 @@
   "summary_tts": "{title}। सुझाई दी कीमत {price} रपेऽ। मंजूर करने लेई हरा बटन दबाओ।",
   "status_draft": "मसौदा",
   "status_approved": "बिक्री पर",
-
   "catalog_title": "मेरा समान",
   "no_products": "इत्थें अजें कोई समान नेईं",
-
   "b2b_title": "थोक खरीदार",
   "storefront_title": "तुंदी ऑनलाइन हट्टी दा लिंक",
   "share_whatsapp": "WhatsApp पर भेजो",
@@ -141,7 +131,6 @@
   "buyer_ondc": "ONDC राष्ट्री खरीदार नेटवर्क",
   "buyer_gem": "सरकारी दफ्तर ते PSU तोह्फे",
   "buyer_wholesale": "पुश्टी आह्ला परचून थोक बपारी",
-
   "orders_title": "आर्डर ते इंडिया पोस्ट",
   "capture_gps": "मेरी थाह्र लैओ",
   "gps_none": "थाह्र अजें नेईं लैती",
@@ -158,5 +147,31 @@
   "total": "कुल",
   "deliver_to": "भेजने दा पता",
   "status_ready": "भेजने लेई त्यार",
-  "status_dispatched": "इंडिया पोस्ट राहें भेजेआ"
+  "status_dispatched": "इंडिया पोस्ट राहें भेजेआ",
+  "tab_login": "लॉग इन",
+  "tab_signup": "नमां खाता",
+  "login_sub": "अपने मोबाइल नंबर ते पासवर्ड कन्नै लॉग इन करो",
+  "login_btn": "लॉग इन",
+  "password_label": "पासवर्ड",
+  "password_hint": "घट्ट थमां घट्ट 8 अक्खर ते अंक, जि'यां clay2026pot",
+  "password_invalid": "पासवर्ड च घट्ट थमां घट्ट 8 अक्खर, अक्खर ते अंक दोऐ चाहिदे",
+  "password_show": "पासवर्ड दस्सो",
+  "create_account": "मेरा खाता बनाओ",
+  "account_created": "तुंदा खाता त्यार ऐ",
+  "welcome_back": "फ्ही स्वागत ऐ, {name}",
+  "account_exists": "इस नंबर दा खाता पैह्लें थमां ऐ। लॉग इन करो।",
+  "login_failed": "मोबाइल नंबर जां पासवर्ड गलत ऐ",
+  "account_blocked": "एह् खाता बंद ऐ। SAHAJ मदद कन्नै गल्ल करो।",
+  "too_many_attempts": "मता बारी कोशश होई। किश मिंट रुको।",
+  "auth_offline": "इंटरनेट नेईं ऐ। फ्ही कोशश करो।",
+  "no_auth_server": "इस सर्वर पर लॉग इन नेईं। नमां खाता चुनो।",
+  "forgot_password": "पासवर्ड भुल्ली गे?",
+  "forgot_password_help": "पासवर्ड बदलने लेई अपने SAHAJ सहायक जां एडमिन गी आखो।",
+  "status_waiting": "जांच बाकी",
+  "status_rejected": "मंजूर नेईं",
+  "rejected_reason": "मंजूर नेईं: {reason}। बदलियै फ्ही भेजो।",
+  "waiting_btn": "भेजेआ – जांच बाकी",
+  "send_again_btn": "जांच लेई फ्ही भेजो",
+  "sent_for_check_msg": "भेजी दित्ता। SAHAJ जांच करग, फ्ही बिक्री शुरू होग।",
+  "approve_failed": "भेजी नेईं सके। इंटरनेट दिक्खियै फ्ही कोशश करो।"
 }

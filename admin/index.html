@@ -70,8 +70,22 @@
       </section>
 
       <section id="tab-artisans" hidden>
-        <h2>Artisans</h2>
-        <div class="table-wrap"><table id="artisans-table"></table></div>
+        <div id="artisans-list">
+          <div class="section-head">
+            <h2>Artisans</h2>
+            <input id="artisan-search" type="search" placeholder="Search name, phone, craft, district" aria-label="Search artisans">
+          </div>
+          <p class="muted">Click an artisan to see their profile, all their products and orders.</p>
+          <div class="table-wrap"><table id="artisans-table"></table></div>
+        </div>
+        <div id="artisan-detail" hidden>
+          <button id="artisan-back" class="btn ghost">&larr; All artisans</button>
+          <div id="artisan-profile" class="card profile"></div>
+          <h3>Products</h3>
+          <div id="artisan-products" class="grid"></div>
+          <h3>Orders</h3>
+          <div class="table-wrap"><table id="artisan-orders"></table></div>
+        </div>
       </section>
     </main>
   </div>

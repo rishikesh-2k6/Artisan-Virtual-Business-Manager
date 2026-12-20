@@ -167,7 +167,7 @@
     listingCache = data.items || [];
     $("listings").replaceChildren(...(listingCache.length ? listingCache.map(listingCard) : [el("p", { class: "empty", text: "Nothing here." })]));
   }
-  function listingCard(p) {
+  function listingCard(p, onChange = loadListings) {
     const key = { artisanPhone: p.artisanPhone, productId: p.productId };
     const desc = Array.isArray(p.descEn) ? p.descEn : [];
     const img = safeUrl(p.studioImageUrl) || safeUrl(p.rawImageUrl);
@@ -181,12 +181,12 @@
       await act(e.target, async () => {
         await api("/admin/listings/verify", { method: "POST", body: { ...key, decision, note } });
         toast(decision === "VERIFIED" ? "Verified: now visible to buyers." : decision === "REJECTED" ? "Rejected." : "Moved back to review.");
-        await loadListings();
+        await onChange();
       });
     };
     const remove = async (e) => {
       if (!confirm(`Delete "${p.titleEn || p.productId}" permanently? This cannot be undone.`)) return;
-      await act(e.target, async () => { await api("/admin/listings/delete", { method: "POST", body: key }); toast("Listing deleted."); await loadListings(); });
+      await act(e.target, async () => { await api("/admin/listings/delete", { method: "POST", body: key }); toast("Listing deleted."); await onChange(); });
     };
     const status = p.verificationStatus;
     return el("article", { class: "card listing" },
@@ -209,14 +209,14 @@
         status !== "VERIFIED" && status !== "NOT_SUBMITTED" ? el("button", { class: "btn ok", text: "Verify", onclick: verify("VERIFIED") }) : null,
         status !== "REJECTED" && status !== "NOT_SUBMITTED" ? el("button", { class: "btn danger", text: "Reject", onclick: verify("REJECTED") }) : null,
         status === "VERIFIED" || status === "REJECTED" ? el("button", { class: "btn ghost", text: "Back to review", onclick: verify("PENDING") }) : null,
-        el("button", { class: "btn ghost", text: "Edit", onclick: () => openEdit(p) }),
+        el("button", { class: "btn ghost", text: "Edit", onclick: () => openEdit(p, onChange) }),
         el("button", { class: "btn danger", text: "Delete", onclick: remove })));
   }
 
   // edit dialog
-  let editing = null;
-  function openEdit(p) {
-    editing = p;
+  let editing = null, afterEdit = loadListings;
+  function openEdit(p, onChange = loadListings) {
+    editing = p; afterEdit = onChange;
     const f = $("edit-form");
     for (const name of ["titleEn", "titleHi", "titleLocal", "category", "material", "dimensions"]) f.elements[name].value = p[name] || "";
     f.elements.finalPrice.value = p.finalPrice ?? p.suggestedPriceOptimal ?? "";
@@ -239,7 +239,7 @@
     $("edit-save").disabled = true;
     try {
       await api("/admin/listings/update", { method: "POST", body: { artisanPhone: editing.artisanPhone, productId: editing.productId, fields } });
-      $("edit-dialog").close(); toast("Listing updated."); await loadListings();
+      $("edit-dialog").close(); toast("Listing updated."); await afterEdit();
     } catch (err) { $("edit-error").textContent = err.message; } finally { $("edit-save").disabled = false; }
   });
 
@@ -270,14 +270,79 @@
   }
 
   // artisans
+  const CRAFTS = { occ_weaver: "Handloom weaver", occ_potter: "Potter", occ_wood: "Wood and bamboo", occ_embroidery: "Embroidery and textile",
+    occ_metal: "Metal and jewellery", occ_painter: "Folk painting" };
+  const LANGS = { en: "English", hi: "Hindi", bn: "Bengali", te: "Telugu", mr: "Marathi", ta: "Tamil", ur: "Urdu", gu: "Gujarati", kn: "Kannada",
+    or: "Odia", ml: "Malayalam", pa: "Punjabi", as: "Assamese", mai: "Maithili", sat: "Santali", ks: "Kashmiri", ne: "Nepali", sd: "Sindhi",
+    kok: "Konkani", doi: "Dogri", mni: "Manipuri", brx: "Bodo", sa: "Sanskrit" };
+  const craftName = (k) => CRAFTS[k] || k || "—";
+  const langNames = (list) => (list || []).map((c) => LANGS[c] || c).join(", ") || "—";
+  const ACCOUNT = { ACTIVE: "Active", BLOCKED: "Blocked", NO_ACCOUNT: "No login (test data)" };
+  let artisanCache = [];
+
   async function loadArtisans() {
+    showArtisanList();
     const data = await api("/admin/artisans");
-    const head = el("tr", {}, ["Artisan (phone)", "Products", "Verified", "Waiting", "Orders", "Order value", "Languages", "Last active"].map((h) => el("th", { text: h })));
-    const rows = (data.items || []).map((a) => el("tr", {},
-      el("td", { text: a.artisanPhone }), el("td", { text: a.products }), el("td", { text: a.verified }), el("td", { text: a.pending }),
-      el("td", { text: a.orders }), el("td", { text: inr(a.orderValueInr) }), el("td", { text: (a.languages || []).join(", ") || "—" }),
+    artisanCache = data.items || [];
+    renderArtisans();
+  }
+  function renderArtisans() {
+    const q = $("artisan-search").value.trim().toLowerCase();
+    const list = artisanCache.filter((a) => !q || [a.name, a.artisanPhone, craftName(a.craft), a.district, a.state, langNames(a.languages)]
+      .some((v) => String(v || "").toLowerCase().includes(q)));
+    const head = el("tr", {}, ["Name", "Mobile", "Craft", "Languages", "Aadhaar", "Joined", "Products", "Verified", "Waiting", "Orders",
+      "Order value", "Account", "Last active"].map((h) => el("th", { text: h })));
+    const rows = list.map((a) => el("tr", { class: "clickable", tabindex: "0", title: "Open profile",
+      onclick: () => openArtisan(a.artisanPhone), onkeydown: (e) => { if (e.key === "Enter") openArtisan(a.artisanPhone); } },
+      el("td", { text: a.name || "—" }), el("td", { text: a.artisanPhone }), el("td", { text: craftName(a.craft) }),
+      el("td", { text: langNames(a.languages) }), el("td", { text: a.aadhaarLast4 ? `XXXX XXXX ${a.aadhaarLast4}` : "—" }),
+      el("td", { text: a.createdAt ? when(a.createdAt) : "—" }), el("td", { text: a.products }), el("td", { text: a.verified }),
+      el("td", { text: a.pending }), el("td", { text: a.orders }), el("td", { text: inr(a.orderValueInr) }),
+      el("td", {}, el("span", { class: `pill ${a.accountStatus}`, text: ACCOUNT[a.accountStatus] || a.accountStatus })),
       el("td", { text: when(a.lastActive) })));
-    $("artisans-table").replaceChildren(el("thead", {}, head), el("tbody", {}, rows.length ? rows : el("tr", {}, el("td", { colspan: "8", class: "empty", text: "No artisans yet." }))));
+    const empty = el("tr", {}, el("td", { colspan: "13", class: "empty", text: artisanCache.length ? "No match." : "No artisans yet." }));
+    $("artisans-table").replaceChildren(el("thead", {}, head), el("tbody", {}, rows.length ? rows : empty));
+  }
+  $("artisan-search").addEventListener("input", renderArtisans);
+  $("artisan-back").addEventListener("click", () => loadArtisans().catch((err) => toast(err.message)));
+  function showArtisanList() { $("artisans-list").hidden = false; $("artisan-detail").hidden = true; }
+
+  async function openArtisan(phone) {
+    $("artisans-list").hidden = true; $("artisan-detail").hidden = false;
+    $("artisan-profile").replaceChildren(el("p", { class: "empty", text: "Loading…" }));
+    $("artisan-products").replaceChildren(); $("artisan-orders").replaceChildren();
+    const reload = () => openArtisan(phone);
+    let data;
+    try { data = await api(`/admin/artisan?phone=${encodeURIComponent(phone)}`); } catch (err) { toast(err.message); return showArtisanList(); }
+    const p = data.profile || {};
+    const status = p.hasAccount ? p.accountStatus || "ACTIVE" : "NO_ACCOUNT";
+    const toggle = async (e) => {
+      const enable = status === "BLOCKED";
+      const msg = enable ? `Unblock ${p.name || phone}? They can log in again.`
+        : `Block ${p.name || phone}? They are signed out at once and cannot log in. Their listings stay as they are.`;
+      if (!confirm(msg)) return;
+      e.target.disabled = true;
+      try { await api("/admin/artisans/status", { method: "POST", body: { artisanPhone: phone, enabled: enable } }); toast(enable ? "Unblocked." : "Blocked."); await reload(); }
+      catch (err) { toast(err.message); e.target.disabled = false; }
+    };
+    const field = (label, value) => el("div", {}, el("div", { class: "muted", text: label }), el("div", { class: "value", text: value || "—" }));
+    $("artisan-profile").replaceChildren(
+      el("div", { class: "profile-head" },
+        el("div", {}, el("h2", { text: p.name || "(no profile)" }), el("span", { class: `pill ${status}`, text: ACCOUNT[status] || status })),
+        p.hasAccount ? el("button", { class: status === "BLOCKED" ? "btn ok" : "btn danger", text: status === "BLOCKED" ? "Unblock" : "Block", onclick: toggle }) : null),
+      el("div", { class: "profile-grid" },
+        field("Mobile", p.phone), field("Craft", craftName(p.craft)), field("App language", LANGS[p.language] || p.language),
+        field("Aadhaar (masked)", p.aadhaarLast4 ? `XXXX XXXX ${p.aadhaarLast4}` : ""), field("District", [p.district, p.state].filter(Boolean).join(", ")),
+        field("Joined", p.createdAt ? when(p.createdAt) : ""), field("Products", String((data.products || []).length)),
+        field("Orders", String((data.orders || []).length))));
+    const products = data.products || [];
+    $("artisan-products").replaceChildren(...(products.length ? products.map((x) => listingCard(x, reload)) : [el("p", { class: "empty", text: "No products yet." })]));
+    const orders = data.orders || [];
+    const head = el("tr", {}, ["Order", "Buyer", "Product", "Qty", "Value", "Status", "Placed"].map((h) => el("th", { text: h })));
+    const rows = orders.map((o) => el("tr", {}, el("td", { text: o.orderId }), el("td", { text: o.buyerName || "" }),
+      el("td", { text: o.productTitle || o.productId || "" }), el("td", { text: o.quantity ?? "" }), el("td", { text: inr(o.totalAmountInr) }),
+      el("td", {}, el("span", { class: "pill", text: String(o.status || "").replace(/_/g, " ") })), el("td", { text: when(o.createdAt) })));
+    $("artisan-orders").replaceChildren(el("thead", {}, head), el("tbody", {}, rows.length ? rows : el("tr", {}, el("td", { colspan: "7", class: "empty", text: "No orders yet." }))));
   }
 
   // ------------------------------------------------------------ boot
