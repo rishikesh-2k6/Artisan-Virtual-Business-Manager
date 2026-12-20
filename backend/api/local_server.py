@@ -89,17 +89,18 @@ def _install_page(base_url: str) -> str:
 <li>In the app menu &rarr; Server address, enter <code>{base_url}</code>.</li></ol>"""
     return f"""<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
-<title>Install Artisan Manager</title><style>
+<title>Install SAHAJ</title><style>
 body{{font-family:system-ui,sans-serif;background:#fff8ee;color:#3e2723;text-align:center;padding:24px}}
 h1{{color:#6d3b1f}}.qr svg{{width:280px;height:280px;background:#fff;padding:12px;border-radius:16px}}
 .btn{{display:inline-block;background:#2e7d32;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-size:18px}}
 ol{{text-align:left;max-width:420px;margin:20px auto;line-height:1.7}}.warn{{color:#b23c17}}
 code{{background:#f3e5d0;padding:2px 6px;border-radius:6px}}</style></head><body>
-<h1>Artisan Virtual Business Manager</h1><p>SIH 2026 &middot; PS #90 &middot; 22 Indian languages + English</p>
+<h1>SAHAJ</h1><p>Voice-first AI platform for Indian artisans &middot; 22 Indian languages + English &middot; SIH 2026 PS #90</p>
 {body}</body></html>"""
 
 sys.path.insert(0, str(BACKEND_DIR / "image_enhancer"))
 import handler as image_enhancer_handler  # noqa: E402
+import sarvam_stt  # noqa: E402  (same folder: Sarvam speech to text)
 
 
 def _default_db() -> dict[str, Any]:
@@ -358,7 +359,8 @@ class LocalApiHandler(BaseHTTPRequestHandler):
         qs = parse_qs(parsed.query)
 
         if path == "/health":
-            self._send_json(200, {"status": "ok", "mode": "local_test_server", "auth": "disabled"})
+            self._send_json(200, {"status": "ok", "mode": "local_test_server", "auth": "disabled",
+                                  "speechToText": "sarvam" if sarvam_stt.is_configured() else "device_only"})
             return
 
         if path == "/install":
@@ -382,7 +384,7 @@ class LocalApiHandler(BaseHTTPRequestHandler):
             content = apk.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "application/vnd.android.package-archive")
-            self.send_header("Content-Disposition", 'attachment; filename="ArtisanManager.apk"')
+            self.send_header("Content-Disposition", 'attachment; filename="SAHAJ.apk"')
             self.send_header("Content-Length", str(len(content)))
             self.end_headers()
             self.wfile.write(content)
@@ -439,6 +441,16 @@ class LocalApiHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
         body = self._read_json()
+
+        if path == "/transcribe":
+            try:
+                result = sarvam_stt.transcribe_base64(
+                    str(body.get("audioBase64") or ""), body.get("language"), body.get("fileName") or "answer.m4a")
+            except sarvam_stt.TranscriptionError as exc:
+                self._send_json(exc.status, {"error": str(exc)})
+                return
+            self._send_json(200, result)
+            return
 
         if path == "/enhance-image":
             b64 = str(body.get("imageBase64") or "").split(",")[-1]
@@ -550,7 +562,7 @@ class LocalApiHandler(BaseHTTPRequestHandler):
 def main() -> None:
     port = int(os.environ.get("PORT", "8000"))
     server = ThreadingHTTPServer(("0.0.0.0", port), LocalApiHandler)
-    print(f"[OK] Artisan VBM Local Test Server running at http://localhost:{port}")
+    print(f"[OK] SAHAJ Local Test Server running at http://localhost:{port}")
     print("     Android Studio Emulator URL : http://10.0.2.2:8000")
     print(f"     Storefront Web Viewer       : http://localhost:{port}/storefront-ui")
     print(f"     Phone install (QR) page     : http://{_lan_ip()}:{port}/install")

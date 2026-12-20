@@ -1,4 +1,4 @@
-"""Stage 5 Lambda: Zero-Auth HTTP API Gateway v2 Handler for Artisan VBM.
+"""Stage 5 Lambda: Zero-Auth HTTP API Gateway v2 Handler for SAHAJ.
 
 Designed for friction-free testing and hackathon demos (no Cognito/JWT blocker).
 Uses header 'x-artisan-phone' or defaults to '+919876543210'.
@@ -23,6 +23,8 @@ from typing import Any
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import BotoCoreError, ClientError
+
+import sarvam_stt
 
 logger = logging.getLogger(__name__)
 logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
@@ -522,6 +524,20 @@ def _handle_list_orders(event: dict[str, Any], ddb: Any, table_name: str) -> dic
     return _response(200, {"items": items, "count": len(items)})
 
 
+def _handle_transcribe(event: dict[str, Any]) -> dict[str, Any]:
+    """Voice bot answer -> text with Sarvam saaras:v4, in the artisan's language."""
+    try:
+        body = _parse_body(event)
+        result = sarvam_stt.transcribe_base64(
+            body.get("audioBase64", ""), body.get("language"), body.get("fileName") or "answer.m4a")
+    except json.JSONDecodeError:
+        return _response(400, {"error": "Body must be JSON."})
+    except sarvam_stt.TranscriptionError as exc:
+        logger.warning("Transcription failed: %s", exc)
+        return _response(exc.status, {"error": str(exc)})
+    return _response(200, result)
+
+
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     """AWS API Gateway HTTP API (v2) Lambda entrypoint."""
     method = (
@@ -539,7 +555,11 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     bucket = os.environ.get("MEDIA_BUCKET", "")
 
     if path == "/health":
-        return _response(200, {"status": "ok", "region": region, "auth": "disabled_for_testing"})
+        return _response(200, {"status": "ok", "region": region, "auth": "disabled_for_testing",
+                               "speechToText": "sarvam" if sarvam_stt.is_configured() else "device_only"})
+
+    if method == "POST" and path == "/transcribe":
+        return _handle_transcribe(event)
 
     s3_client = boto3.client("s3", region_name=region)
     ddb = boto3.resource("dynamodb", region_name=region)

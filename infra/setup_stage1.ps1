@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Stage 1 AWS Foundation & Cost Guardrails setup for Artisan Virtual Business Manager.
+    Stage 1 AWS Foundation & Cost Guardrails setup for SAHAJ.
 .DESCRIPTION
     Provisions serverless, $200-credit-safe resources in ap-south-1 (Mumbai):
       - Single S3 bucket (artisan-media-<suffix>) with CORS and raw/, studio/, audio/ prefixes

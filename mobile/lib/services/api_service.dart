@@ -21,6 +21,44 @@ class ApiService {
     }
   }
 
+  /// True when the server can transcribe speech with Sarvam AI (see GET /health).
+  Future<bool> serverHasSpeechToText() async {
+    try {
+      final res = await http
+          .get(Uri.parse('$baseUrl/health'), headers: _headers)
+          .timeout(const Duration(seconds: 3));
+      if (res.statusCode != 200) return false;
+      final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      return data['speechToText'] == 'sarvam';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Sends one spoken answer (WAV) to the server, which transcribes it with Sarvam AI
+  /// (saaras:v4) in the artisan's language. Returns null when the server or the speech
+  /// service is unavailable, so the caller can fall back to the phone's recognizer.
+  Future<String?> transcribeAnswer(List<int> wavBytes) async {
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/transcribe'),
+            headers: _headers,
+            body: jsonEncode({
+              'audioBase64': base64Encode(wavBytes),
+              'language': appState.language.code,
+              'fileName': 'answer.wav',
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+      if (res.statusCode != 200) return null;
+      final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      return (data['transcript'] as String?)?.trim();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> enhanceImage(List<int> imageBytes) async {
     final b64 = base64Encode(imageBytes);
     try {

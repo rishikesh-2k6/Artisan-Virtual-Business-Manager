@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  One-command AWS deployment of Artisan Virtual Business Manager (ap-south-1).
+  One-command AWS deployment of SAHAJ (ap-south-1).
 
 .DESCRIPTION
   1. sam build + sam deploy of template.yaml. Creates or updates the stack:
@@ -56,7 +56,7 @@ function Invoke-Checked([scriptblock]$Block, [string]$What) {
     if ($LASTEXITCODE -ne 0) { throw "$What failed (exit code $LASTEXITCODE)." }
 }
 
-Write-Host "=== Artisan VBM -> AWS ($Region, stack '$StackName') ===" -ForegroundColor Cyan
+Write-Host "=== SAHAJ -> AWS ($Region, stack '$StackName') ===" -ForegroundColor Cyan
 
 # ---------------------------------------------------------------- 0. pre-flight
 Assert-Tool "aws" "Install AWS CLI v2: winget install Amazon.AWSCLI"
@@ -85,6 +85,22 @@ if (-not $SkipBuild) {
         if ($EnhancerImageUri) { $overrides += "EnhancerImageUri=$EnhancerImageUri" }
         if ($BudgetEmail) { $overrides += "BudgetEmail=$BudgetEmail" }
         if ($BedrockModelId) { $overrides += "BedrockModelId=$BedrockModelId" }
+        # Sarvam key: from the environment or the git-ignored .env file. Stored in SSM, never printed.
+        $sarvamKey = $env:SARVAM_API_KEY
+        $envFile = Join-Path $Root ".env"
+        if (-not $sarvamKey -and (Test-Path $envFile)) {
+            $line = Get-Content $envFile | Where-Object { $_ -match '^\s*SARVAM_API_KEY\s*=' } | Select-Object -First 1
+            if ($line) { $sarvamKey = ($line -split '=', 2)[1].Trim() }
+        }
+        if ($sarvamKey) {
+            # Stored encrypted in SSM Parameter Store; the API Lambda reads it at runtime. Never printed.
+            aws ssm put-parameter --region $Region --name "/sahaj/sarvam-api-key" --type SecureString `
+                --value $sarvamKey --overwrite | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Could not store the Sarvam key in SSM Parameter Store." }
+            Write-Host "[OK] Sarvam speech-to-text key stored in SSM Parameter Store (/sahaj/sarvam-api-key)"
+        }
+        else { Write-Warning "No SARVAM_API_KEY - /transcribe will report 'not configured' and the app uses on-phone speech recognition." }
+        $sarvamKey = $null
         if ($overrides.Count -gt 0) { $deployArgs += "--parameter-overrides"; $deployArgs += $overrides }
         Write-Host "`n[1/4] sam deploy (first run takes ~5-8 min; CloudFront is the slow part) ..." -ForegroundColor Cyan
         Invoke-Checked { & sam @deployArgs } "sam deploy"
@@ -176,7 +192,7 @@ Invoke-Checked { aws s3 cp (Join-Path $Root "storefront\index.html") "s3://$WebB
 Invoke-Checked { aws s3 cp $configFile "s3://$WebBucket/config.js" --region $Region --content-type "application/javascript" --cache-control "max-age=60" | Out-Null } "upload config.js"
 Invoke-Checked { aws s3 cp $installFile "s3://$WebBucket/install.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control "max-age=60" | Out-Null } "upload install.html"
 if (Test-Path $apk) {
-    Invoke-Checked { aws s3 cp $apk "s3://$WebBucket/app/ArtisanManager.apk" --region $Region --content-type "application/vnd.android.package-archive" --cache-control "max-age=300" | Out-Null } "upload APK"
+    Invoke-Checked { aws s3 cp $apk "s3://$WebBucket/app/SAHAJ.apk" --region $Region --content-type "application/vnd.android.package-archive" --cache-control "max-age=300" | Out-Null } "upload APK"
     Write-Host "[OK] APK uploaded ($([math]::Round((Get-Item $apk).Length / 1MB)) MB)"
 } else {
     Write-Warning "No APK at $apk - build it, then re-run with -SkipBuild."

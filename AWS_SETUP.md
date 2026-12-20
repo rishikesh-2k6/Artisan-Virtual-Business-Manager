@@ -1,4 +1,4 @@
-# AWS Setup Guide – Artisan Virtual Business Manager
+# AWS Setup Guide – SAHAJ
 
 This guide puts the whole product on AWS in **Mumbai (`ap-south-1`)** with one script. It takes about 45 minutes the first time, mostly installs plus waiting for CloudFront.
 
@@ -17,7 +17,7 @@ When it is done:
         │ HTTPS                                 │ HTTPS                     │ QR scan
         ▼                                       ▼                           ▼
  API Gateway HTTP API ──► ApiFunction ◄── CloudFront ── S3 web bucket: index.html, config.js,
-  (throttled, CORS)       (Lambda)                      install.html (QR), app/ArtisanManager.apk
+  (throttled, CORS)       (Lambda)                      install.html (QR), app/SAHAJ.apk
                             │
      ┌──────────────────────┼──────────────────────────┬──────────────────────┐
      ▼                      ▼                          ▼                      ▼

@@ -1,16 +1,28 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:record/record.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import 'api_service.dart';
 import 'localization_service.dart';
 
-/// Speaks prompts and listens to answers in the artisan's chosen language using the
-/// phone's own speech engines (works offline once the language pack is installed).
+/// Speaks prompts and listens to answers in the artisan's chosen language.
+/// Listening: when the server has Sarvam AI speech to text, the answer is recorded and
+/// transcribed there (all 22 languages + English); otherwise, or if that fails, the
+/// phone's own recognizer is used (works offline once the language pack is installed).
 class VoiceService {
   final FlutterTts _tts = FlutterTts();
   final SpeechToText _stt = SpeechToText();
+  final AudioRecorder _recorder = AudioRecorder();
+  Completer<void>? _stopRecording;
+  bool? _serverStt;
+  DateTime _serverSttCheckedAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static const int _sampleRate = 16000; // Sarvam works best with 16 kHz mono
   bool _sttReady = false;
   bool _sttInitTried = false;
   List<String> _sttLocales = [];
@@ -74,10 +86,96 @@ class VoiceService {
   }
 
   /// Listen once and return the final transcript ('' when nothing was heard).
-  /// [onPartial] receives live words while the artisan is speaking.
+  /// [onPartial] receives live words (phone recognizer) or a status hint (server).
   Future<String?> listenOnce({void Function(String words)? onPartial}) async {
-    if (!await _ensureStt()) return null; // null = mic / recognizer unavailable
     await stopSpeaking();
+    final fromServer = await _listenWithServer(onPartial);
+    if (fromServer != null) return fromServer;
+    return _listenOnDevice(onPartial);
+  }
+
+  Future<bool> _serverSttAvailable() async {
+    final stale = DateTime.now().difference(_serverSttCheckedAt) > const Duration(minutes: 1);
+    if (_serverStt == null || (_serverStt == false && stale)) {
+      _serverStt = await apiService.serverHasSpeechToText();
+      _serverSttCheckedAt = DateTime.now();
+    }
+    return _serverStt!;
+  }
+
+  /// Records one answer (stops after ~2.5 s of silence, or 29 s max, or a tap) and
+  /// transcribes it with Sarvam on the server. Returns null to fall back to the phone.
+  Future<String?> _listenWithServer(void Function(String words)? onPartial) async {
+    if (kIsWeb || !await _serverSttAvailable()) return null;
+    try {
+      if (!await _recorder.hasPermission()) return null;
+      final pcm = BytesBuilder(copy: false);
+      final stream = await _recorder.startStream(const RecordConfig(
+          encoder: AudioEncoder.pcm16bits, sampleRate: _sampleRate, numChannels: 1));
+      final stopped = Completer<void>();
+      _stopRecording = stopped;
+      final audioSub = stream.listen(pcm.add);
+      var heardVoice = false;
+      var quietMs = 0;
+      const tickMs = 200;
+      final levelSub = _recorder
+          .onAmplitudeChanged(const Duration(milliseconds: tickMs))
+          .listen((level) {
+        if (level.current > -38) {
+          heardVoice = true;
+          quietMs = 0;
+        } else {
+          quietMs += tickMs;
+        }
+        final silentEnough = heardVoice ? quietMs >= 2500 : quietMs >= 7000;
+        if (silentEnough && !stopped.isCompleted) stopped.complete();
+      });
+      onPartial?.call('🎙️ …');
+      await Future.any([stopped.future, Future<void>.delayed(const Duration(seconds: 29))]);
+      await levelSub.cancel();
+      await _recorder.stop();
+      await audioSub.cancel();
+      _stopRecording = null;
+
+      final samples = pcm.takeBytes();
+      if (samples.length < _sampleRate) return ''; // under 0.5 s: nothing was said
+      onPartial?.call('⏳ …');
+      return await apiService.transcribeAnswer(_wavFromPcm16(samples));
+    } catch (_) {
+      _stopRecording = null;
+      return null;
+    }
+  }
+
+  /// Wraps raw 16-bit mono PCM in a WAV header so the server can read it.
+  Uint8List _wavFromPcm16(Uint8List pcm) {
+    final header = ByteData(44);
+    void ascii(int offset, String text) {
+      for (var i = 0; i < text.length; i++) {
+        header.setUint8(offset + i, text.codeUnitAt(i));
+      }
+    }
+    ascii(0, 'RIFF');
+    header.setUint32(4, 36 + pcm.length, Endian.little);
+    ascii(8, 'WAVE');
+    ascii(12, 'fmt ');
+    header.setUint32(16, 16, Endian.little); // PCM chunk size
+    header.setUint16(20, 1, Endian.little); // PCM format
+    header.setUint16(22, 1, Endian.little); // mono
+    header.setUint32(24, _sampleRate, Endian.little);
+    header.setUint32(28, _sampleRate * 2, Endian.little); // byte rate
+    header.setUint16(32, 2, Endian.little); // block align
+    header.setUint16(34, 16, Endian.little); // bits per sample
+    ascii(36, 'data');
+    header.setUint32(40, pcm.length, Endian.little);
+    return (BytesBuilder(copy: false)
+          ..add(header.buffer.asUint8List())
+          ..add(pcm))
+        .takeBytes();
+  }
+
+  Future<String?> _listenOnDevice(void Function(String words)? onPartial) async {
+    if (!await _ensureStt()) return null; // null = mic / recognizer unavailable
     final done = Completer<String>();
     var latest = '';
     await _stt.listen(
@@ -107,6 +205,8 @@ class VoiceService {
   }
 
   Future<void> stopListening() async {
+    final recording = _stopRecording;
+    if (recording != null && !recording.isCompleted) recording.complete(); // ends the recording
     try {
       await _stt.stop();
     } catch (_) {}

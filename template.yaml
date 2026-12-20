@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  Artisan Virtual Business Manager (SIH 2026 PS #90) - full serverless stack in ap-south-1:
+  SAHAJ (SIH 2026 PS #90) - full serverless stack in ap-south-1:
   API Gateway HTTP API + Lambda (API, image studio, Bedrock Nova Lite catalog & pricing,
   Polly read-back) + Step Functions (+ Transcribe) + DynamoDB + S3 media + S3/CloudFront
   storefront & APK download (QR) + AWS Budgets alarm.
@@ -25,6 +25,13 @@ Parameters:
     Type: Number
     Default: 50
     Description: Monthly cost alarm threshold in USD.
+  SarvamKeyParameterName:
+    Type: String
+    Default: sahaj/sarvam-api-key
+    Description: >
+      SSM Parameter Store SecureString (name without the leading slash) holding the Sarvam AI key
+      for server-side speech to text. deploy.ps1 writes it from .env. If it is missing, the app
+      keeps using the phone's own speech recognition.
 
 Conditions:
   UseRembgImage: !Not [!Equals [!Ref EnhancerImageUri, ""]]
@@ -211,6 +218,7 @@ Resources:
           ENHANCER_FUNCTION_NAME: !If [UseRembgImage, !Ref ImageEnhancerRembgFunction, !Ref ImageEnhancerZipFunction]
           CATALOG_FUNCTION_NAME: !Ref CatalogAndPriceFunction
           READBACK_FUNCTION_NAME: !Ref AudioReadbackFunction
+          SARVAM_KEY_PARAM: !Sub /${SarvamKeyParameterName}
       Policies:
         - S3CrudPolicy:
             BucketName: !Ref MediaBucket
@@ -224,10 +232,15 @@ Resources:
             FunctionName: !Ref AudioReadbackFunction
         - StepFunctionsExecutionPolicy:
             StateMachineName: !GetAtt ProcessingStateMachine.Name
+        - SSMParameterReadPolicy:
+            ParameterName: !Ref SarvamKeyParameterName
       Events:
         Health:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: GET, Path: /health}
+        Transcribe:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /transcribe}
         Presign:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /presign}
@@ -350,7 +363,7 @@ Outputs:
     Description: QR code page to download the Android app
     Value: !Sub https://${WebDistribution.DomainName}/install.html
   ApkUrl:
-    Value: !Sub https://${WebDistribution.DomainName}/app/ArtisanManager.apk
+    Value: !Sub https://${WebDistribution.DomainName}/app/SAHAJ.apk
   WebBucketName:
     Value: !Ref WebBucket
   WebDistributionId:

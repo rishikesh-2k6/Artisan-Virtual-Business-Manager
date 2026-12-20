@@ -1,4 +1,4 @@
-# Artisan Virtual Business Manager (SIH 2026 · PS #90 · AWS + Flutter)
+# SAHAJ – AI business platform for Indian artisans (SIH 2026 · PS #90 · AWS + Flutter)
 
 A voice-first Android app for rural artisans who may not read well:
 
@@ -63,7 +63,7 @@ C:\src\flutter\bin\flutter.bat doctor
 From `C:\Users\rishi\OneDrive\Desktop\AWS hackathon`:
 
 ```powershell
-uv run --python 3.12 --with boto3 --with pillow --with numpy --with qrcode python .\artisan-vbm\backend\api\local_server.py
+uv run --python 3.12 --with boto3 --with pillow --with numpy --with qrcode --with sarvamai python .\artisan-vbm\backend\api\local_server.py
 ```
 
 It prints three addresses:

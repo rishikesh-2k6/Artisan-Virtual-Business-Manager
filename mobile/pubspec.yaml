@@ -1,5 +1,5 @@
 name: artisan_vbm
-description: "Artisan Virtual Business Manager – SIH 2026 PS #90"
+description: "SAHAJ – voice-first AI platform for Indian artisans (SIH 2026 PS #90)"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -40,6 +40,7 @@ dependencies:
   flutter_tts: ^4.2.5
   url_launcher: ^6.3.3
   image: ^4.13.1
+  record: ^7.2.0
 
 dev_dependencies:
   flutter_test:
