@@ -36,11 +36,18 @@ class _B2bScreenState extends State<B2bScreen> {
   void initState() {
     super.initState();
     apiService.fetchListings().then((items) {
-      if (mounted) setState(() => _approvedCount = items.where((i) => i['status'] == 'APPROVED').length);
+      if (mounted) setState(() => _approvedCount = items.where(_isOnSale).length);
     });
   }
 
-  String get _shopUrl => '${appState.apiBaseUrl}/storefront-ui';
+  /// Counts what buyers can actually see: on AWS only admin-verified listings;
+  /// the laptop server has no verification step, so approved is enough there.
+  static bool _isOnSale(Map<String, dynamic> i) {
+    if (i['status'] != 'APPROVED') return false;
+    return !appState.usingAwsServer || i['verificationStatus'] == 'VERIFIED';
+  }
+
+  String get _shopUrl => appState.storefrontUrl;
 
   Future<void> _shareWhatsApp() async {
     final text = appState.t('whatsapp_msg', {'url': _shopUrl});

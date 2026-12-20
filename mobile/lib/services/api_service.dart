@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'localization_service.dart';
 
@@ -10,15 +11,21 @@ class ApiService {
         'x-artisan-phone': appState.artisanPhone,
       };
 
+  /// True when the server answers. Tries twice with a generous wait: the first
+  /// AWS request after idle time (Lambda cold start) on slow mobile data can take
+  /// several seconds.
   Future<bool> checkHealth() async {
-    try {
-      final res = await http
-          .get(Uri.parse('$baseUrl/health'), headers: _headers)
-          .timeout(const Duration(seconds: 3));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final res = await http
+            .get(Uri.parse('$baseUrl/health'), headers: _headers)
+            .timeout(const Duration(seconds: 10));
+        if (res.statusCode == 200) return true;
+      } catch (_) {
+        // retry once below
+      }
     }
+    return false;
   }
 
   /// True when the server can transcribe speech with Sarvam AI (see GET /health).
@@ -26,12 +33,33 @@ class ApiService {
     try {
       final res = await http
           .get(Uri.parse('$baseUrl/health'), headers: _headers)
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return false;
       final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       return data['speechToText'] == 'sarvam';
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Asks the server to read [text] aloud (MP3) in the app language, for languages
+  /// Android has no voice for (see VoiceService.serverVoiceLanguages). Returns null
+  /// when offline or the server cannot do it, so the phone's own voice is tried.
+  Future<Uint8List?> speakOnServer(String text) async {
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/speak'),
+            headers: _headers,
+            body: jsonEncode({'text': text, 'language': appState.language.code}),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) return null;
+      final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      final b64 = data['audioBase64'];
+      return b64 is String && b64.isNotEmpty ? base64Decode(b64) : null;
+    } catch (_) {
+      return null;
     }
   }
 

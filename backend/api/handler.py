@@ -26,6 +26,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 import admin_api
 import sarvam_stt
+import speech_tts  # noqa: E402  (server voices for languages phones lack)
 
 logger = logging.getLogger(__name__)
 logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
@@ -534,6 +535,19 @@ def _handle_list_orders(event: dict[str, Any], ddb: Any, table_name: str) -> dic
     return _response(200, {"items": items, "count": len(items)})
 
 
+def _handle_speak(event: dict[str, Any]) -> dict[str, Any]:
+    """Text -> MP3 for app languages Android has no voice for (Polly / Sarvam)."""
+    try:
+        body = _parse_body(event)
+        result = speech_tts.synthesize(str(body.get("text") or ""), body.get("language"))
+    except json.JSONDecodeError:
+        return _response(400, {"error": "Body must be JSON."})
+    except speech_tts.SpeechError as exc:
+        logger.warning("Speech synthesis failed: %s", exc)
+        return _response(exc.status, {"error": str(exc)})
+    return _response(200, result)
+
+
 def _handle_transcribe(event: dict[str, Any]) -> dict[str, Any]:
     """Voice bot answer -> text with Sarvam saaras:v4, in the artisan's language."""
     try:
@@ -566,10 +580,13 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
     if path == "/health":
         return _response(200, {"status": "ok", "region": region, "auth": "disabled_for_testing",
-                               "speechToText": "sarvam" if sarvam_stt.is_configured() else "device_only"})
+                               "speechToText": "sarvam" if sarvam_stt.is_configured() else "device_only",
+                               "serverVoices": speech_tts.supported_languages()})
 
     if method == "POST" and path == "/transcribe":
         return _handle_transcribe(event)
+    if method == "POST" and path == "/speak":
+        return _handle_speak(event)
 
     s3_client = boto3.client("s3", region_name=region)
     ddb = boto3.resource("dynamodb", region_name=region)

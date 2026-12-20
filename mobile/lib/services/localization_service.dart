@@ -98,6 +98,21 @@ class AppState extends ChangeNotifier {
 
   AppLanguage get language => _language;
   String get apiBaseUrl => _apiBaseUrl;
+
+  static const _builtInApi = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
+  static const _builtInStorefront = String.fromEnvironment('STOREFRONT_URL');
+
+  /// The buyer shop page to share. AWS builds get the CloudFront storefront baked
+  /// in; if the server address was changed (e.g. to the laptop server), use that
+  /// server's own /storefront-ui page instead.
+  String get storefrontUrl =>
+      usingAwsServer ? _builtInStorefront : '${_apiBaseUrl.replaceAll(RegExp(r'/+$'), '')}/storefront-ui';
+
+  /// True when talking to the AWS stack this APK was built for. There, buyers only
+  /// see listings an admin has verified; the laptop server has no review step.
+  bool get usingAwsServer =>
+      _builtInStorefront.isNotEmpty &&
+      _apiBaseUrl.replaceAll(RegExp(r'/+$'), '') == _builtInApi.replaceAll(RegExp(r'/+$'), '');
   bool get isVerified => _profile != null;
   bool get hasChosenLanguage => _hasChosenLanguage;
   String get artisanName => (_profile?['name'] ?? '').toString();

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:record/record.dart';
@@ -15,7 +16,13 @@ import 'localization_service.dart';
 /// transcribed there (all 22 languages + English); otherwise, or if that fails, the
 /// phone's own recognizer is used (works offline once the language pack is installed).
 class VoiceService {
+  /// Languages Android's voice engine cannot speak: the server reads these aloud
+  /// (Sarvam AI for Odia, Assamese, Manipuri; Amazon Polly for Maithili, Bodo, Santali).
+  static const Set<String> serverVoiceLanguages = {'or', 'as', 'mni', 'mai', 'brx', 'sat'};
+
   final FlutterTts _tts = FlutterTts();
+  final AudioPlayer _player = AudioPlayer();
+  final Map<String, Uint8List> _audioCache = {}; // same prompts repeat a lot
   final SpeechToText _stt = SpeechToText();
   final AudioRecorder _recorder = AudioRecorder();
   Completer<void>? _stopRecording;
@@ -31,6 +38,8 @@ class VoiceService {
 
   /// Speak [text] in the current app language (or the nearest installed voice).
   Future<void> speak(String text) async {
+    if (text.trim().isEmpty) return;
+    if (serverVoiceLanguages.contains(appState.language.code) && await _speakOnServer(text)) return;
     try {
       await _tts.stop();
       await _tts.awaitSpeakCompletion(true);
@@ -48,9 +57,35 @@ class VoiceService {
     }
   }
 
+  /// Plays server audio for [text]; false if it could not (then the phone voice is tried).
+  Future<bool> _speakOnServer(String text) async {
+    final key = '${appState.language.code}|$text';
+    var audio = _audioCache[key];
+    if (audio == null) {
+      audio = await apiService.speakOnServer(text);
+      if (audio == null) return false;
+      if (_audioCache.length > 150) _audioCache.remove(_audioCache.keys.first);
+      _audioCache[key] = audio;
+    }
+    try {
+      await _tts.stop();
+      await _player.stop();
+      // Ends when the audio finishes or is stopped (e.g. the artisan taps to answer).
+      final done = _player.onPlayerStateChanged
+          .firstWhere((st) => st == PlayerState.completed || st == PlayerState.stopped);
+      await _player.play(BytesSource(audio, mimeType: 'audio/mpeg'));
+      // Wait until it finishes, like the phone voice, so listening starts after it.
+      await done.timeout(const Duration(seconds: 60), onTimeout: () => PlayerState.stopped);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> stopSpeaking() async {
     try {
       await _tts.stop();
+      await _player.stop();
     } catch (_) {}
   }
 

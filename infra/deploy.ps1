@@ -173,7 +173,7 @@ if (-not $SkipApk) {
     if (-not (Test-Path $FlutterExe)) { throw "Flutter not found at $FlutterExe (use -FlutterExe or -SkipApk)." }
     Push-Location (Join-Path $Root "mobile")
     try {
-        Invoke-Checked { & $FlutterExe build apk --release --target-platform android-arm,android-arm64 "--dart-define=API_BASE_URL=$ApiUrl" } "flutter build apk"
+        Invoke-Checked { & $FlutterExe build apk --release --target-platform android-arm,android-arm64 "--dart-define=API_BASE_URL=$ApiUrl" "--dart-define=STOREFRONT_URL=$($out['StorefrontUrl'])" } "flutter build apk"
     }
     finally { Pop-Location }
 }

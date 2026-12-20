@@ -244,6 +244,10 @@ Resources:
             StateMachineName: !GetAtt ProcessingStateMachine.Name
         - SSMParameterReadPolicy:
             ParameterName: !Ref SarvamKeyParameterName
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
       Events:
         Health:
           Type: HttpApi
@@ -251,6 +255,9 @@ Resources:
         Transcribe:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /transcribe}
+        Speak:
+          Type: HttpApi
+          Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /speak}
         Presign:
           Type: HttpApi
           Properties: {ApiId: !Ref ArtisanHttpApi, Method: POST, Path: /presign}

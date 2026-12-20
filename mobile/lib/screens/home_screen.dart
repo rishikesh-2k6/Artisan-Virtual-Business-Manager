@@ -17,18 +17,39 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _serverOnline = false;
+  bool _checking = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pingServer();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Check again whenever the artisan comes back to the app (network may be back).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _pingServer();
+  }
+
   Future<void> _pingServer() async {
+    if (_checking) return;
+    setState(() => _checking = true);
     final ok = await apiService.checkHealth();
-    if (mounted) setState(() => _serverOnline = ok);
+    if (mounted) {
+      setState(() {
+        _serverOnline = ok;
+        _checking = false;
+      });
+    }
   }
 
   void _openServerDialog() {
@@ -75,14 +96,17 @@ class _HomeScreenState extends State<HomeScreen> {
     AppScope.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(appState.t('home_title')),
+        // Developer setting: long-press the title to change the server address.
+        title: GestureDetector(
+          onLongPress: _openServerDialog,
+          child: Text(appState.t('home_title')),
+        ),
         actions: [
           const LanguageAction(),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
-            onSelected: (v) => v == 'server' ? _openServerDialog() : _logout(),
+            onSelected: (_) => _logout(),
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'server', child: ListTile(leading: const Icon(Icons.dns), title: Text(appState.t('server_url')))),
               PopupMenuItem(value: 'logout', child: ListTile(leading: const Icon(Icons.logout), title: Text(appState.t('logout')))),
             ],
           ),
@@ -120,11 +144,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 4),
                         InkWell(
-                          onTap: _openServerDialog,
+                          onTap: _pingServer, // tap to check the connection again
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(_serverOnline ? Icons.cloud_done : Icons.cloud_off,
+                              if (_checking)
+                                const SizedBox(
+                                    width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                              else
+                                Icon(_serverOnline ? Icons.cloud_done : Icons.cloud_off,
                                   size: 16, color: _serverOnline ? kGreen : Colors.grey),
                               const SizedBox(width: 4),
                               Flexible(

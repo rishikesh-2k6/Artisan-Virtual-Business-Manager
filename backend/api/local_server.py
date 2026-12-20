@@ -101,6 +101,7 @@ code{{background:#f3e5d0;padding:2px 6px;border-radius:6px}}</style></head><body
 sys.path.insert(0, str(BACKEND_DIR / "image_enhancer"))
 import handler as image_enhancer_handler  # noqa: E402
 import sarvam_stt  # noqa: E402  (same folder: Sarvam speech to text)
+import speech_tts  # noqa: E402  (server voices for languages phones lack)
 
 
 def _default_db() -> dict[str, Any]:
@@ -360,7 +361,8 @@ class LocalApiHandler(BaseHTTPRequestHandler):
 
         if path == "/health":
             self._send_json(200, {"status": "ok", "mode": "local_test_server", "auth": "disabled",
-                                  "speechToText": "sarvam" if sarvam_stt.is_configured() else "device_only"})
+                                  "speechToText": "sarvam" if sarvam_stt.is_configured() else "device_only",
+                                  "serverVoices": speech_tts.supported_languages()})
             return
 
         if path == "/install":
@@ -441,6 +443,15 @@ class LocalApiHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
         body = self._read_json()
+
+        if path == "/speak":
+            try:
+                result = speech_tts.synthesize(str(body.get("text") or ""), body.get("language"))
+            except speech_tts.SpeechError as exc:
+                self._send_json(exc.status, {"error": str(exc)})
+                return
+            self._send_json(200, result)
+            return
 
         if path == "/transcribe":
             try:
