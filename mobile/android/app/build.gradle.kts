@@ -26,7 +26,7 @@ val dartDefines: Map<String, String> = (project.findProperty("dart-defines") as 
 val httpsOnly = (dartDefines["API_BASE_URL"] ?: "").startsWith("https://")
 
 android {
-    namespace = "com.sih2026.artisanvbm.artisan_vbm"
+    namespace = "com.sahaj.artisan"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -37,7 +37,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.sih2026.artisanvbm.artisan_vbm"
+        applicationId = "com.sahaj.artisan"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

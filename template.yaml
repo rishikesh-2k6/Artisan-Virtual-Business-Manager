@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  SAHAJ (SIH 2026 PS #90) - full serverless stack in ap-south-1:
+  SAHAJ - full serverless stack in ap-south-1:
   API Gateway HTTP API + Lambda (API, image studio, Bedrock Nova Lite catalog & pricing,
   Polly read-back) + Step Functions (+ Transcribe) + DynamoDB + S3 media + S3/CloudFront
   storefront & APK download (QR) + AWS Budgets alarm.

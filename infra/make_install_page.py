@@ -27,7 +27,7 @@ h1{{color:#6d3b1f;margin-bottom:4px}}.qr svg{{width:300px;height:300px;backgroun
 ol{{text-align:left;max-width:440px;margin:22px auto;line-height:1.7}}code{{background:#f3e5d0;padding:2px 6px;border-radius:6px;word-break:break-all}}
 .small{{color:#6d4c41;font-size:14px}}</style></head><body>
 <h1>SAHAJ</h1>
-<p>Voice-first AI platform for Indian artisans &middot; 22 Indian languages + English &middot; SIH 2026 PS #90 &middot; on AWS</p>
+<p>Voice-first AI platform for Indian artisans &middot; 22 Indian languages + English &middot; on AWS</p>
 <div class="qr">{svg}</div>
 <p><a class="btn" href="{a}">Download the Android app</a></p>
 <ol>

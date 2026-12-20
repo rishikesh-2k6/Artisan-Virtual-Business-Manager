@@ -95,7 +95,7 @@ h1{{color:#6d3b1f}}.qr svg{{width:280px;height:280px;background:#fff;padding:12p
 .btn{{display:inline-block;background:#2e7d32;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-size:18px}}
 ol{{text-align:left;max-width:420px;margin:20px auto;line-height:1.7}}.warn{{color:#b23c17}}
 code{{background:#f3e5d0;padding:2px 6px;border-radius:6px}}</style></head><body>
-<h1>SAHAJ</h1><p>Voice-first AI platform for Indian artisans &middot; 22 Indian languages + English &middot; SIH 2026 PS #90</p>
+<h1>SAHAJ</h1><p>Voice-first AI platform for Indian artisans &middot; 22 Indian languages + English</p>
 {body}</body></html>"""
 
 sys.path.insert(0, str(BACKEND_DIR / "image_enhancer"))
