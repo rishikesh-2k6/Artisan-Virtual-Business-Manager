@@ -78,7 +78,9 @@ class LanguageAction extends StatelessWidget {
   const LanguageAction({super.key});
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
+  Widget build(BuildContext context) {
+    AppScope.watch(context); // redraw with the new language name after switching
+    return TextButton.icon(
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const LanguageScreen(popOnSelect: true)),
@@ -86,6 +88,7 @@ class LanguageAction extends StatelessWidget {
         icon: const Icon(Icons.translate, color: Colors.white),
         label: Text(appState.language.nativeName, style: const TextStyle(color: Colors.white)),
       );
+  }
 }
 
 void showMessage(BuildContext context, String text, {bool speak = true, Color? color}) {
