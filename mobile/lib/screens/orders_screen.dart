@@ -128,7 +128,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _loadOrders,
-              child: ListView(padding: const EdgeInsets.all(16), children: _orders.map(_orderCard).toList()),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: _orders.isEmpty
+                    ? [
+                        const SizedBox(height: 120),
+                        Center(child: Text(appState.t('no_orders'), style: const TextStyle(fontSize: 16))),
+                      ]
+                    : _orders.map(_orderCard).toList(),
+              ),
             ),
     );
   }

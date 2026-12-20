@@ -127,7 +127,11 @@ class ApiService {
     };
   }
 
-  Future<Map<String, dynamic>> processProduct({
+  /// Creates the listing on the server (photo + answers -> Bedrock title, description, price).
+  /// Returns the saved product, or an error code: 'offline' (no answer / timeout),
+  /// 'daily_limit', 'not_logged_in' or 'server'. Nothing is invented on the phone:
+  /// a listing that is not on the server cannot be sold.
+  Future<({Map<String, dynamic>? product, String? error})> processProduct({
     required String category,
     required String material,
     required String dimensions,
@@ -139,6 +143,7 @@ class ApiService {
     String? studioImageKey,
     int? craftDays,
   }) async {
+    final hasStudioKey = studioImageKey != null && studioImageKey.isNotEmpty;
     final payload = {
       'language': appState.language.code,
       'category': category,
@@ -149,9 +154,10 @@ class ApiService {
       'rawMaterialCost': rawMaterialCost,
       'transcript': transcript,
       'angles': angles,
-      'imageBase64': ?primaryImageBase64,
+      // The enhanced photo is already on the server: do not upload it a second time.
+      if (!hasStudioKey) 'imageBase64': ?primaryImageBase64,
       if (studioImageUrl != null && studioImageUrl.isNotEmpty) 'studioImageUrl': studioImageUrl,
-      if (studioImageKey != null && studioImageKey.isNotEmpty) 'studioImageKey': studioImageKey,
+      if (hasStudioKey) 'studioImageKey': studioImageKey,
     };
 
     try {
@@ -161,45 +167,20 @@ class ApiService {
             headers: await _headers(),
             body: jsonEncode(payload),
           )
-          .timeout(const Duration(seconds: 35)).then(_checkAuth);
+          .timeout(const Duration(seconds: 45))
+          .then(_checkAuth);
       if (res.statusCode == 200 || res.statusCode == 202) {
-        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-        return (decoded['product'] as Map<String, dynamic>?) ?? decoded;
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        final product = (decoded['product'] as Map<String, dynamic>?) ?? decoded;
+        if ((product['productId'] ?? '').toString().isEmpty) return (product: null, error: 'server');
+        return (product: product, error: null);
       }
-    } catch (_) {}
-
-    final pMin = (rawMaterialCost * 1.45).round().clamp(150, 500000);
-    final pOpt = (rawMaterialCost * 1.95).round().clamp(pMin + 100, 600000);
-    final pMax = (rawMaterialCost * 2.65).round().clamp(pOpt + 150, 800000);
-
-    return {
-      'productId': 'local-${DateTime.now().millisecondsSinceEpoch}',
-      'status': 'DRAFT',
-      'category': category,
-      'material': material,
-      'dimensions': dimensions,
-      'rawMaterialCost': rawMaterialCost,
-      'titleEn': 'Handcrafted $material $category ($dimensions)',
-      'titleHi': 'हस्तनिर्मित $material — $category ($dimensions)',
-      'descEn': [
-        'Authentic $category crafted using $material.',
-        'Size / Dimensions: $dimensions.',
-        'Multi-angle studio verified (${angles.length} angles).',
-      ],
-      'descHi': [
-        'पारंपरिक कारीगरी से $material द्वारा निर्मित $category।',
-        'आकार: $dimensions।',
-        'मल्टी-एंगल स्टूडियो प्रमाणित (${angles.length} एंगल)।',
-      ],
-      'tags': [category.toLowerCase(), material.toLowerCase(), 'ondc', 'handmade india', 'b2b'],
-      'suggestedPriceMin': pMin,
-      'suggestedPriceOptimal': pOpt,
-      'suggestedPriceMax': pMax,
-      'finalPrice': pOpt,
-      'priceReason': 'Covers ₹${rawMaterialCost.round()} material cost + craft labor + B2B margin.',
-      'angles': angles,
-      'studioImageUrl': '',
-    };
+      if (res.statusCode == 429) return (product: null, error: 'daily_limit');
+      if (res.statusCode == 401) return (product: null, error: 'not_logged_in');
+      return (product: null, error: 'server');
+    } catch (_) {
+      return (product: null, error: 'offline');
+    }
   }
 
   Future<List<Map<String, dynamic>>> fetchListings({String category = 'all'}) async {
@@ -212,7 +193,8 @@ class ApiService {
       }
     } catch (_) {}
 
-    return _offlineSampleListings;
+    // Never show made-up products: they could not be sold. The screen shows its empty/offline state.
+    return const [];
   }
 
   /// Newer app build published by deploy.ps1 (app/version.json next to the APK), or null.
@@ -244,8 +226,16 @@ class ApiService {
     }
   }
 
-  /// Sends the listing for sale (on AWS: to the admin check). Null when it failed.
+  /// Sends the listing for sale (on AWS: to the admin check). Null when it failed;
+  /// then [lastApproveError] says why ('offline', 'not_saved' or 'server').
+  String? lastApproveError;
+
   Future<Map<String, dynamic>?> approveListing(String productId, num finalPrice) async {
+    lastApproveError = null;
+    if (productId.isEmpty || productId.startsWith('local-') || productId == 'demo') {
+      lastApproveError = 'not_saved';
+      return null;
+    }
     try {
       final res = await http
           .post(
@@ -257,7 +247,10 @@ class ApiService {
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       }
-    } catch (_) {}
+      lastApproveError = res.statusCode == 404 ? 'not_saved' : 'server';
+    } catch (_) {
+      lastApproveError = 'offline';
+    }
     return null;
   }
 
@@ -271,7 +264,8 @@ class ApiService {
         return List<Map<String, dynamic>>.from(decoded['items'] as List);
       }
     } catch (_) {}
-    return _offlineSampleOrders;
+    // No made-up orders: dispatching one would fail. The screen shows its empty state.
+    return const [];
   }
 
   Future<Map<String, dynamic>> dispatchOrder({
@@ -314,43 +308,3 @@ class ApiService {
 
 final ApiService apiService = ApiService();
 
-final List<Map<String, dynamic>> _offlineSampleListings = [
-  {
-    'productId': 'demo-stole-01',
-    'status': 'APPROVED',
-    'category': 'Handloom & Textiles',
-    'material': 'Pure Katan Silk & Golden Zari',
-    'dimensions': '2.2m x 0.75m',
-    'titleEn': 'Handwoven Maroon Banarasi Katan Silk Stole with Zari Border',
-    'titleHi': 'ज़री बॉर्डर के साथ हस्तनिर्मित मैरून बनारसी कतान सिल्क स्टोल',
-    'descEn': [
-      'Authentic handloom Banarasi Katan silk weave crafted by Varanasi artisans.',
-      'Rich maroon body with golden zari border motifs.',
-    ],
-    'descHi': [
-      'वाराणसी के कुशल कारीगरों द्वारा पारंपरिक हैंडलूम कतान सिल्क बुनाई।',
-      'सुनहरे ज़री बॉर्डर और आकर्षक मैरून रंग में प्रीमियम फिनिश।',
-    ],
-    'tags': ['banarasi silk', 'handloom', 'zari border', 'ondc'],
-    'suggestedPriceMin': 1550,
-    'suggestedPriceOptimal': 2150,
-    'suggestedPriceMax': 2950,
-    'finalPrice': 2150,
-    'priceReason': 'Covers ₹900 silk & zari cost + 4 days craft labor + ONDC margin.',
-    'angles': ['Front', 'Back', 'Weave', 'Zari Border', 'Folded', 'Label'],
-  },
-];
-
-final List<Map<String, dynamic>> _offlineSampleOrders = [
-  {
-    'orderId': 'ORD-ONDC-1042',
-    'buyerName': 'FabIndia / ONDC B2B Cluster Buyer',
-    'productTitle': 'Handwoven Maroon Banarasi Katan Silk Stole',
-    'quantity': 15,
-    'totalAmountInr': 32250,
-    'status': 'READY_FOR_PICKUP',
-    'destination': 'Connaught Place, New Delhi - 110001',
-    'carrier': 'India Post (Dak Ghar Niryat Kendra)',
-    'trackingNumber': '',
-  },
-];

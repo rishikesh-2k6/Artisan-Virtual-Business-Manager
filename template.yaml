@@ -204,6 +204,12 @@ Resources:
               Resource: "*"
 
   # ------------------------------------------------------------------ public API
+  ApiAccessLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/apigateway/${AWS::StackName}-http-api
+      RetentionInDays: 30
+
   ArtisanHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -212,6 +218,10 @@ Resources:
         AllowHeaders: [content-type, authorization]
         AllowMethods: [GET, POST, OPTIONS]
         MaxAge: 600
+      # One line per request (route, status, latency, error) - no bodies, tokens or IPs kept.
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogs.Arn
+        Format: '{"time":"$context.requestTime","route":"$context.routeKey","status":"$context.status","ms":"$context.responseLatency","integrationStatus":"$context.integrationStatus","integrationError":"$context.integrationErrorMessage","authError":"$context.authorizer.error","requestId":"$context.requestId"}'
       DefaultRouteSettings:
         ThrottlingBurstLimit: 50
         ThrottlingRateLimit: 20

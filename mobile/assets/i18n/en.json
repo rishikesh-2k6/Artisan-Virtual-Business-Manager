@@ -181,5 +181,10 @@
   "please_wait": "Please wait…",
   "update_available": "A new version of SAHAJ is ready",
   "update_btn": "Update",
-  "privacy_policy": "Privacy policy"
+  "privacy_policy": "Privacy policy",
+  "process_failed": "Could not make the listing. Check the internet and tap the button again – your answers are kept.",
+  "process_server_error": "The server had a problem. Please wait a minute and try again.",
+  "daily_limit": "You have reached today's limit. Please try again tomorrow.",
+  "listing_not_saved": "This listing was not saved on the server. Please make it again with Add new product.",
+  "no_orders": "No orders yet. Pull down to refresh."
 }

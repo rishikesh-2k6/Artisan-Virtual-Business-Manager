@@ -266,7 +266,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       _answers[_Q.size],
       if (days != null) '$days days of work',
     ].whereType<String>().join('. ');
-    final product = await apiService.processProduct(
+    final result = await apiService.processProduct(
       category: _category!.backendName,
       material: _answers[_Q.material] ?? '',
       dimensions: _answers[_Q.size] ?? '',
@@ -283,6 +283,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
     if (!mounted) return;
     setState(() => _submitting = false);
+    final product = result.product;
+    if (product == null) {
+      // Keep the photos and answers: the artisan just taps the button again.
+      final key = switch (result.error) {
+        'daily_limit' => 'daily_limit',
+        'server' => 'process_server_error',
+        _ => 'process_failed',
+      };
+      if (result.error != 'not_logged_in') showMessage(context, appState.t(key), color: Colors.red[700]);
+      return;
+    }
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(

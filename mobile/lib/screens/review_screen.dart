@@ -102,7 +102,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (!mounted) return;
     if (result == null) {
       setState(() => _approving = false);
-      showMessage(context, appState.t('approve_failed'), color: Colors.red[700]);
+      final key = switch (apiService.lastApproveError) {
+        'not_saved' => 'listing_not_saved',
+        'server' => 'process_server_error',
+        _ => 'approve_failed',
+      };
+      showMessage(context, appState.t(key), color: Colors.red[700]);
       return;
     }
     setState(() {
